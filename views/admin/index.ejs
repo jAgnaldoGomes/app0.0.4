@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<%-
+    include('./index_head.ejs');
+%>
+    <!-- AdminLTE App -->
+    <script src="./dist/js/adminlte.min.js"></script>
+</head>
+<body class="hold-transition">
+
+<div class="wrapper">
+    <!-- Preloader -->
+    <div class="preloader flex-column justify-content-center align-items-center">
+        <img class="animation__wobble" src="./dist/img/DesignVidros.png" alt="Design em Vidros" height="50" width="290">
+    </div>
+
+    <!-- Navbar -->
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+        <script> let url='<%=url%>'</script>
+        <!-- Left navbar links -->
+        <ul id="navbarnav" class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" data-widget="pushmenu" href="#" role="button">
+                    <i class="fas fa-bars"> </i>
+                </a>
+            </li>
+            <%
+                let linksCaption='';
+            view.links.forEach( link => {
+                if (link){
+                    linksCaption+='|'+link.caption+'|'
+            %>
+                <li class="nav-item d-none d-sm-inline-block<%=link.active?' active':''%>">
+                    <a href="<%= link.href %>" class="nav-link"><%= link.caption%></a>
+                </li>
+            <%
+                }
+            })
+            %>
+            <input id="linksCaption" type="hidden" value="<%=linksCaption%>"/>
+        </ul>
+
+        <!-- Right navbar links -->
+        <ul class="navbar-nav ml-auto">
+
+            <!-- Navbar Search -->
+            <li class="nav-item">
+              <a class="nav-link" data-widget="navbar-search" href="#" role="button">
+                <i class="fas fa-search"> </i>
+              </a>
+              <div class="navbar-search-block">
+                <form class="form-inline">
+                  <div class="input-group input-group-sm">
+                    <input class="form-control form-control-navbar" type="search" placeholder="Search" aria-label="Search">
+                    <div class="input-group-append">
+                      <button class="btn btn-navbar" type="submit">
+                        <i class="fas fa-search"> </i>
+                      </button>
+                      <button class="btn btn-navbar" type="button" data-widget="navbar-search">
+                        <i class="fas fa-times"> </i>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </li>
+
+            <%- include('./index_MessagesDropdownMenu.ejs') %>
+            <%- include('./index_NotificationsDropdownMenu.ejs') %>
+            <%- include('./index_UserAccountMenu.ejs') %>
+
+            <!-- icon Expand window -->
+            <li class="nav-item">
+                <a class="nav-link" data-widget="fullscreen" href="#" role="button">
+                    <i class="fas fa-expand-arrows-alt"> </i>
+                </a>
+            </li>
+
+            <!-- icon ControlApp -->
+            <li class="nav-item">
+                <a class="nav-link" data-widget="control-sidebar" data-slide="true" href="#" role="button">
+                    <i class="fas fa-th-large"> </i>
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+    <!-- /.navbar -->
+
+    <!-- Main Sidebar Container -->
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
+        <!-- Brand Logo -->
+        <a href="#" class="brand-link">
+          <img src="./dist/img/DesignVidros.png" alt="<%=process.env.APP_TITLE%>" class="brand-image elevation-3" style="opacity: .8">
+        </a>
+        <%-include('./index_menus.ejs')%>
+    </aside>
+
+    <!-- Content Wrapper. Contains page content -->
+    <div class="content-wrapper">
+        <!-- <editor-fold defaultstate="collapsed" desc="... content-header COMENTADO"> //GEN-BEGIN: content-header COMENTADO -->
+        <!-- Content Header (Page header) -- >
+        <div class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1 class="m-0">Starter Page</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/admin">Home</a></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+        < !-- /.content-header -->
+        <!-- </editor-fold>//GEN-END: content-header COMENTADO -->
+        <!-- Main content -->
+        <section class="content">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-12">
+                        <%
+                        view.incs.forEach( inc => {
+                          %><%
+                          if (inc.ejs){ %>
+                        <!-- --- >>> <%=inc.ejs%> ------ -->
+                        <%- include(`./inc/${inc.ejs}.ejs`) -%>
+                        <!-- ------- <%=inc.ejs%> <<<--- -->
+                        <% }
+                        })
+                        %>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <div class="card">
+
+            <div id="divModal2">
+                <div id="fmdTableData"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Main Footer -->
+    <footer class="main-footer">
+        <!-- Default to the left -->
+        <strong>&copy;2024-2026 <a href="#"><%= process.env.APP_TITLE %></a> - <%= process.env.APP_VERSION %>.</strong>
+        Direitos reservados.
+
+        <!-- To the right -->
+        <div class="float-right d-none d-sm-inline">Vidro é nossa arte</div>
+    </footer>
+
+    <%-
+    include('./index_control_sidebar.ejs');
+    %>
+</div>
+<!-- ./wrapper -->
+
+</body>
+<script>
+
+  $(document).ready(function(){
+    $(window).contextmenu(function(e){ e.preventDefault(); });
+  });
+
+</script>
+</html>

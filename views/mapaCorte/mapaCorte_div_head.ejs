@@ -1,0 +1,90 @@
+<!-- >>> ----------------------------- mapaCorte_div_head.ejs --------------------------------- -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= process.env.APP_TITLE + ' - ' + process.env.APP_VERSION %></title>
+
+<!-- Theme style -->
+<link rel="stylesheet" href="/admin/dist/css/adminlte.min.css">
+<!-- Font Awesome Icons -->
+<link rel="stylesheet" href="/admin/plugins/fontawesome-free/css/all.min.css">
+<!-- SweetAlert2 -->
+<link rel="stylesheet" href="/admin/plugins/sweetalert2-theme-bootstrap-4/bootstrap-4.min.css">
+<link rel="stylesheet" href="/admin/plugins/sweetalert2/animate.min.css">
+<!-- Toastr -->
+<link rel="stylesheet" href="/admin/plugins/toastr/toastr.min.css">
+<!-- mapaCorte styles -->
+<link rel="stylesheet" href="/css/mapaCorte_div.css">
+
+<!-- Socket IO messages -->
+<script src="/socket.io/socket.io.js"></script>
+<!-- jQuery -->
+<script src="/admin/plugins/jquery/jquery.js"></script>
+<!-- jQuery UI 1.11.4 -->
+<script src="/admin/plugins/jquery-ui/jquery-ui.min.js"></script>
+
+<!-- Bootstrap 4 -->
+<script src="/admin/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<!-- SweetAlert2 -->
+<script src="/admin/plugins/sweetalert2/sweetalert2.min.js"></script>
+<!-- Toastr -->
+<script src="/admin/plugins/toastr/toastr.min.js"></script>
+<!-- Tiny PopUp Menu -->
+<link href="/admin/plugins/tiny-popup-menu//tiny-popup-menu.css" rel="stylesheet">
+<script src="/admin/plugins/tiny-popup-menu/tiny-popup-menu.js"></script>
+<!-- AdminLTE App -->
+<script src="/admin/dist/js/adminlte.min.js"></script>
+
+<!-- InteractJS -->
+<script src="/admin/plugins/interact/interact.min.js"></script>
+
+<!-- mapaCorte_div_head specific script -->
+<script>
+  'use strict'
+  let
+    userId   = parseInt('<%= user?.cod_usu??-999 %>'),
+    userNom  = '<%= user?.nom_usu??'noUSER' %>',
+    HOST_URL = 'http://<%= process.env.WEB_PREFIX %>',
+    appKEY   = '<%= process.env.APP_TITLE + '.' + process.env.APP_VERSION %>',
+    socket   = io(HOST_URL),
+    iALT=0, iCTRL=0, iSHFT=0, cESC=0;
+  $( document ).ready( function() {
+    $( window ).keydown( async function( e ) {
+      iSHFT = ( !iSHFT )&&( e.keyCode === 16 );
+      iCTRL = ( !iCTRL )&&( e.keyCode === 17 );
+      iALT =  ( !iALT ) &&( e.keyCode === 18 );
+      if (e.keyCode === 27){ console.log(`onkeydown e.keyCode: ${e.keyCode}`)}
+      else if (e.keyCode === 27) cESC++
+      else                  cESC=0
+    } );
+    $( window ).keyup(   async function( e ) {
+      iSHFT = ( iSHFT ) &&( !( e.keyCode === 16 ) );
+      iCTRL = ( iCTRL ) &&( !( e.keyCode === 17 ) );
+      iALT  = ( iALT )  &&( !( e.keyCode === 18 ) );
+      if ( cESC === 2 ) {
+        if ( typeof _f.modalClose === 'function')
+          _f.modalClose(modalID);
+        cESC=0
+      }
+      else              {  console.log(`e.keyCode: ${e.keyCode}`)  }
+    } );
+    $(window).contextmenu(function(e){ e.preventDefault(); });
+    socket.on('info_DB_ERROR', function(data){
+      _l.toast.addToastBaloonMessage(`info_DB_ERROR. Erro de acesso ao Banco de Dados::${_tblSt[0].title}.`, 'warning',
+              `Comunique ao administrador.`, null, null, true, 300000)
+    });
+  } );
+</script>
+<script src="/js/globalvars.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/main.js"></script>
+<%
+if ((view.incs??null) && (view.incs[0].js??null)) {
+  for(const k in view.incs[0].js){
+%>
+<!-- adicionando script (<%=view.incs[0].js[k];%>) -->
+<script src="<%=view.incs[0].js[k];%>"></script>
+<%
+  }
+}
+%>
+<!-- ----------------------------- mapaCorte_div_head.ejs --------------------------------- <<< -->

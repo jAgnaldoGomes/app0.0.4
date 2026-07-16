@@ -1,0 +1,243 @@
+!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard de produção - Corte</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+    }
+
+    .coluna {
+      width: 50%;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+
+    .processo {
+      border-left: 5px solid #007bff;
+      padding-left: 10px;
+      margin: 10px 0;
+    }
+
+    .processo.b {
+      border-left-color: #28a745;
+    }
+
+    .log-box {
+      background: #222;
+      color: #0f0;
+      height: 150px;
+      overflow-y: scroll;
+      padding: 10px;
+      font-family: monospace;
+      border-radius: 4px;
+    }
+
+    .badge {
+      background: #dc3545;
+      color: white;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .badge.ok {
+      background: #28a745;
+    }
+  </style>
+  <!-- Carrega o cliente do Socket.io disponibilizado pelo servidor -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+<!-- LADO DO OPERADOR (CHÃO DE FÁBRICA) -->
+<div class="coluna">
+  <h2>Monitor da Expedição (Máquina Física)</h2>
+  <div class="card">
+    <p><strong>Status do Operador:</strong> <span id="op-nome">Desconectado</span></p>
+    <p><strong>Permissão Atual no Sistema:</strong> <span id="op-status" class="badge">Nenhuma</span></p>
+    <button onclick="realizarLoginSimulado()">1. Logar Operador de Teste</button>
+  </div>
+
+  <div class="card">
+    <h3>Área de Captura dos Scanners (HID Simulado)</h3>
+    <p><small style="color: #666;">Foque o cursor no campo abaixo e simule o bipe (Digite ex: <b>_SC1_789123Enter</b> ou
+      use os botões rápidos):</small></p>
+    <input type="text" id="campo-scanner" placeholder="Foco do leitor aqui..." style="width: 80%; padding: 8px;">
+    <div style="margin-top: 10px;">
+      <button onclick="simularBipeFisico('_SC1_PROD-A01')">Bipar no Scanner 1 (Cliente A)</button>
+      <button onclick="simularBipeFisico('_SC2_PROD-B99')">Bipar no Scanner 2 (Cliente B)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="processo">
+      <h4>Esteira Cliente A (Alvo do Scanner 1)</h4>
+      <ul id="lista-cliente-a"></ul>
+    </div>
+    <div class="processo b">
+      <h4>Esteira Cliente B (Alvo do Scanner 2)</h4>
+      <ul id="lista-cliente-b"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- LADO DO SUPERVISOR (SIMULADOR DO PAINEL DA GERÊNCIA) -->
+<div class="coluna" style="background: #e9ecef; border-radius: 8px;">
+  <h2>Painel do Supervisor (Simulador de Gestão)</h2>
+  <div class="card">
+    <h3>Controle de Acesso em Tempo Real</h3>
+    <p>
+      Clique no botão abaixo para cassar ou conceder os direitos da máquina do operador via Socket.io instantaneamente.
+    </p>
+    <button onclick="alterarDireitosOperador([])" style="background: #dc3545; color: white; padding: 10px;">
+      Cassar Permissão (Bloqueio Imediato)
+    </button>
+    <button onclick="alterarDireitosOperador(['processar_expedicao'])"
+            style="background: #28a745; color: white; padding: 10px;">Restaurar Permissão
+    </button>
+  </div>
+
+  <div class="card">
+    <h3>Histórico de Auditoria do Servidor</h3>
+    <div id="log-servidor" class="log-box"></div>
+  </div>
+</div>
+
+<script>
+  const socket = io();
+  let tokenAtual = null;
+  let userIdAtual = null;
+
+  // Registra o painel do supervisor na sala administrativa do socket
+  socket.emit('registrar_supervisor');
+
+  // Escuta atualizações de permissões enviadas em tempo real pelo servidor
+  socket.on('permissoes_alteradas_instantaneamente', (data) => {
+    adicionarLog("⚠️ [SOCKET] Notificação recebida: Suas permissões mudaram.");
+    atualizarInterfacePermissoes(data.perms);
+  });
+
+  async function realizarLoginSimulado(){
+    // Envia requisição para autenticar o operador padrão de testes
+    const res = await fetch('/api/auth/login', {
+      method : 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body   : JSON.stringify({name: 'Usuário 1'})
+    });
+    const data = await res.json();
+
+    if(data.token){
+      tokenAtual = data.token;
+      userIdAtual = data.userId;
+      document.getElementById('op-nome').innerText = data.name + ` (ID: ${data.userId})`;
+      atualizarInterfacePermissoes(data.permissions);
+
+      // Vincula esta conexão socket ao ID do usuário logado
+      socket.emit('registrar_operador', data.userId);
+      adicionarLog(`✅ Logado com sucesso. Cache populado no Redis.`);
+    }
+    else{
+      alert(data.error || "Erro ao logar. Certifique-se de popular a tabela 'usuarios' no MariaDB primeiro.");
+    }
+  }
+
+  function atualizarInterfacePermissoes(perms){
+    const el = document.getElementById('op-status');
+    if(perms.includes('processar_expedicao')){
+      el.innerText = "ATIVO - EXPEDIÇÃO LIBERADA";
+      el.className = "badge ok";
+    }
+    else{
+      el.innerText = "BLOQUEADO - SEM PERMISSÃO";
+      el.className = "badge";
+    }
+  }
+
+  // --- INTERCEPTADOR DO PREFIXO DOS SCANNERS (HID MODULO) ---
+  let inputOriginal = document.getElementById('campo-scanner');
+  inputOriginal.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      const valorCompleto = inputOriginal.value;
+      inputOriginal.value = ''; // Limpa o campo físico
+
+      if(valorCompleto.startsWith('_SC1_')){
+        enviarBipeParaBackEnd('_SC1_', valorCompleto.replace('_SC1_', ''), 'Cliente A');
+      }
+      else if(valorCompleto.startsWith('_SC2_')){
+        enviarBipeParaBackEnd('_SC2_', valorCompleto.replace('_SC2_', ''), 'Cliente B');
+      }
+      else{
+        adicionarLog(`❌ Bipe rejeitado: Código sem prefixo válido configurado.`);
+      }
+      e.preventDefault();
+    }
+  });
+
+  // Botões auxiliares da tela que simulam o gatilho físico disparando a string com prefixo
+  function simularBipeFisico(codigoComPrefixo){
+    inputOriginal.value = codigoComPrefixo;
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    inputOriginal.dispatchEvent(event);
+  }
+
+  async function enviarBipeParaBackEnd(prefixo, codigoLimpo, processoAlvo){
+    if( !tokenAtual){ return alert("Por favor, clique em Logar Operador primeiro!"); }
+
+    adicionarLog(`Enviando código ${codigoLimpo} via HTTP...`);
+
+    const res = await fetch('/api/expedicao/processar-item', {
+      method : 'POST',
+      headers: {
+        'Content-Type' : 'application/json',
+        'Authorization': `Bearer ${tokenAtual}`
+      },
+      body   : JSON.stringify({
+        barcode : codigoLimpo,
+        scanner : prefixo,
+        processo: processoAlvo
+      })
+    });
+
+    const resultado = await res.json();
+
+    if(resultado.success){
+      adicionarLog(`🟢 HTTP 200: ${resultado.message}`);
+      const listaId = processoAlvo === 'Cliente A' ? 'lista-cliente-a' : 'lista-cliente-b';
+      document.getElementById(listaId).innerHTML += `<li>${codigoLimpo}</li>`;
+    }
+    else{
+      adicionarLog(`🔴 HTTP ${res.status}: ${resultado.error}`);
+    }
+  }
+
+  // Função do Painel Administrativo que simula a ação da gerência
+  function alterarDireitosOperador(novasPermissoes){
+    if( !userIdAtual) return alert("Logue o operador primeiro para que exista um ID para alterar.");
+    socket.emit('simular_mudanca_permissao', {
+      targetUserId   : userIdAtual,
+      novasPermissoes: novasPermissoes
+    });
+  }
+
+  function adicionarLog(texto){
+    const box = document.getElementById('log-servidor');
+    box.innerHTML += `[${new Date().toLocaleTimeString()}] ${texto}<br>`;
+    box.scrollTop = box.scrollHeight;
+  }
+</script>
+</body>
+</html>

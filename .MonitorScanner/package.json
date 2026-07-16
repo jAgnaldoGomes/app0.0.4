@@ -1,0 +1,24 @@
+{
+  "name": "app3.2.0_monitorscanner",
+  "version": "1.0.0",
+  "description": "",
+  "main": "agente.js",
+  "scripts": {
+    "start:agent": "node agente.js",
+    "start:identificar": "node identificar.js",
+    "start": "echo \"Error: no test specified\" && exit 1",
+    "makeEXEx32": "pkg agente.js --targets node16-win-x32 --output agenteScanner.exe",
+    "makeEXEx64": "pkg agente.js --targets node16-win-x64 --output agenteScanner.exe"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.18.1",
+    "dotenv": "^17.4.2",
+    "node-hid": "^3.3.0",
+    "node-notifier": "^10.0.1",
+    "socket.io-client": "^4.8.3"
+  }
+}

@@ -1,0 +1,259 @@
+<!-- fullCalendar -->
+<link rel="stylesheet" href="./plugins/fullcalendar/main.css">
+
+<div class="row">
+
+<!-- <editor-fold defaultstate="collapsed" desc="... Controles para adicionar evento ao calendário"> //GEN-BEGIN: Controles para adicionar evento ao calendário -->
+  <!--<div class="col-md-3">-->
+  <!--  <div class="sticky-top mb-3">-->
+  <!--    <div class="card">-->
+  <!--      <div class="card-header">-->
+  <!--        <h4 class="card-title">Draggable Events</h4>-->
+  <!--      </div>-->
+  <!--      <div class="card-body">-->
+  <!--        <div id="external-events">-->
+  <!--          <div class="external-event bg-success">Lunch</div>-->
+  <!--          <div class="external-event bg-warning">Go isSessionActive</div>-->
+  <!--          <div class="external-event bg-info">Do homework</div>-->
+  <!--          <div class="external-event bg-primary">Work on UI design</div>-->
+  <!--          <div class="external-event bg-danger">Sleep tight</div>-->
+  <!--          <div class="checkbox">-->
+  <!--            <label for="drop-remove">-->
+  <!--              <input type="checkbox" id="drop-remove">-->
+  <!--              remove after drop-->
+  <!--            </label>-->
+  <!--          </div>-->
+  <!--        </div>-->
+  <!--      </div>-->
+  <!--    </div>-->
+  <!--    <div class="card">-->
+  <!--      <div class="card-header">-->
+  <!--        <h3 class="card-title">Create Event</h3>-->
+  <!--      </div>-->
+  <!--      <div class="card-body">-->
+  <!--        <div class="btn-group" style="width: 100%; margin-bottom: 10px;">-->
+  <!--          <ul class="fc-color-picker" id="color-chooser">-->
+  <!--            <li><a class="text-primary" href="#"><i class="fas fa-square"></i></a></li>-->
+  <!--            <li><a class="text-warning" href="#"><i class="fas fa-square"></i></a></li>-->
+  <!--            <li><a class="text-success" href="#"><i class="fas fa-square"></i></a></li>-->
+  <!--            <li><a class="text-danger" href="#"><i class="fas fa-square"></i></a></li>-->
+  <!--            <li><a class="text-muted" href="#"><i class="fas fa-square"></i></a></li>-->
+  <!--          </ul>-->
+  <!--        </div>-->
+  <!--        <div class="input-group">-->
+  <!--          <input id="new-event" type="text" class="form-control" placeholder="Event Title">-->
+  <!--          <div class="input-group-append">-->
+  <!--            <button id="add-new-event" type="button" class="btn btn-primary">Add</button>-->
+  <!--          </div>-->
+  <!--        </div>-->
+  <!--      </div>-->
+  <!--    </div>-->
+  <!--  </div>-->
+  <!--</div>-->
+  <!-- /.col -->
+<!-- </editor-fold>//GEN-END: Controles para adicionar evento ao calendário -->
+
+<div class="col-md-12">
+  <div class="card collapsed-card card-primary">
+    <div class="card-body p-0">
+      <!-- THE CALENDAR -->
+      <div id="calendar"></div>
+    </div>
+    <!-- /.card-body -->
+  </div>
+  <!-- /.card -->
+</div>
+<!-- /.col -->
+</div>
+<!-- /.row -->
+
+<!-- jQuery -->
+<script src="./plugins/jquery/jquery.min.js"></script>
+<!-- jQuery UI -->
+<script src="./plugins/jquery-ui/jquery-ui.min.js"></script>
+  <!-- fullCalendar 2.2.5
+<script src="./plugins/moment/moment.min.js"></script> -->
+<script src="./plugins/fullcalendar/main.js"></script>
+
+  <!-- Page specific script -->
+<script>
+  $(function () {
+
+    /* initialize the external events
+     -----------------------------------------------------------------
+    function ini_events(ele) {
+      ele.each(function () {
+
+        // create an Event Object (https://fullcalendar.io/docs/event-object)
+        // it doesn't need to have a start or end
+        var eventObject = {
+          title: $.trim($(this).text()) // use the element's text as the event title
+        }
+
+        // store the Event Object in the DOM element so we can get to it later
+        $(this).data('eventObject', eventObject)
+
+        // make the event draggable using jQuery UI
+        $(this).draggable({
+          zIndex        : 1070,
+          revert        : true, // will cause the event to go back to its
+          revertDuration: 0  //  original position after the drag
+        })
+
+      })
+    }
+  */
+    // ini_events($('#external-events div.external-event'))
+
+    /* initialize the calendar
+     -----------------------------------------------------------------*/
+    //Date for the calendar events (dummy data)
+    // var date = new Date();
+    // var d    = date.getDate(),
+    //     m    = date.getMonth(),
+    //     y    = date.getFullYear()
+
+    var Calendar = FullCalendar.Calendar;
+    // var Draggable = FullCalendar.Draggable;
+
+    // var containerEl = document.getElementById('external-events');
+    // var checkbox = document.getElementById('drop-remove');
+    var calendarEl = document.getElementById('calendar');
+
+    // initialize the external events
+    // -----------------------------------------------------------------
+
+    // new Draggable(containerEl, {
+    //   itemSelector: '.external-event',
+    //   eventData: function(eventEl) {
+    //     return {
+    //       title: eventEl.innerText,
+    //       backgroundColor: window.getComputedStyle( eventEl ,null).getPropertyValue('background-color'),
+    //       borderColor: window.getComputedStyle( eventEl ,null).getPropertyValue('background-color'),
+    //       textColor: window.getComputedStyle( eventEl ,null).getPropertyValue('color'),
+    //     };
+    //   }
+    // });
+
+    let eventObject = {
+      id              : '',                  // String. Um identificador exclusivo de um evento. Útil para getEventById.
+      groupId         : '',                  // String. Os eventos que compartilham um groupId serão arrastados e redimensionados juntos automaticamente.
+      allDay          : false,               // Boolean (true or false). Determina se o evento é mostrado na seção “durante todo o dia” das visualizações relevantes.
+                                             // Além disso, se true, o texto da hora não será exibido com o evento.
+      start           : new Date(2024,11,3), // Date objeto que obedece ao fuso horário atual. Quando um evento começa.
+      end             : new Date(2024,11,3), // Date objeto que obedece ao fuso horário atual. Quando um evento termina. Poderia ser nulo se um final não fosse especificado.
+                                             // Note: Este valor é exclusivo.
+                                             // Por exemplo, um evento com final em 03/09/2018 parecerá abranger até 02/09/2018, mas terminará antes do início de 03/09/2018.
+                                             // Veja como os eventos são analisados a partir de um objeto simples para obter mais detalhes."
+      startStr        : '',                  // An ISO8601 string representation of the start date. If the event is all-day, there will not be a time part.
+      endStr          : '',                  // An ISO8601 string representation of the end date. If the event is all-day, there will not be a time part.
+      title           : '',                  // String. The text that will appear on an event.
+      url             : '',                  // String. A URL that will be visited when this event is clicked by the user. For more information on controlling this behavior, see the eventClick callback.
+      classNames      : '',                  // An array of strings like [ 'myclass1', myclass2' ]. Determines which HTML classNames will be attached to the rendered event.
+      editable        : null,                // Boolean (true or false) or null. The value overriding the editable setting for this specific event.
+      startEditable   : null,                // Boolean (true or false) or null. The value overriding the eventStartEditable setting for this specific event.
+      durationEditable: null,                // Boolean (true or false) or null. The value overriding the eventDurationEditable setting for this specific event.
+      resourceEditable: null,                // Boolean (true or false) or null. The value overriding the eventResourceEditable setting for this specific event.
+      display         : 'auto',              // The rendering type of this event. Can be 'auto', 'block', 'list-item', 'background', 'inverse-background', or 'none'. See eventDisplay.
+      overlap         : false,               // The value overriding the eventOverlap setting for this specific event. If false, prevents this event from being dragged/resized over other events. Also prevents other events from being dragged/resized over this event. Does not accept a function.
+      constraint      : null,                // The eventConstraint override for this specific event.
+      backgroundColor : "",                  // The eventBackgroundColor override for this specific event.
+      borderColor     : "",                  // The eventBorderColor override for this specific event.
+      textColor       : "",                  // The eventTextColor override for this specific event.
+      extendedProps   : {},                  // A plain object holding miscellaneous other properties specified during parsing.
+                                             // Receives properties in the explicitly given extendedProps hash as well as other non-standard properties.
+      source          : null,                // A reference to the Event Source this event came from. If the event was added dynamically via addEvent, and the source parameter was not specified, this value will be null.
+    }, objEVT = [];
+
+    fetch(`/api/json_Agenda_OC${window.location.search}`)
+            .then(response => response.json())
+            .then(json     => {
+              for (const j in json){
+                if(!json.hasOwnProperty(j)) continue;
+                let row = json[j];
+                let dI = new Date(row.MxDtRET),
+                  dF = new Date(new Date(row.MxDtRET).getTime()+(3600000*24));
+                objEVT.push({
+                  allDay:false,
+                  start:new Date(dI.getFullYear(),dI.getMonth(),dI.getDate()),
+                  end:new Date(dF.getFullYear(),dF.getMonth(),dF.getDate()),
+                  title:'Contato com fornecedor',
+                  extendedProps:{
+                    fornecedor: row.Fornecedor,
+                    OC        : row.CodOC,
+                    contato   : row.nom_contato_fornecedor,
+                    tel_1     : row.tel_1_fornecedor,
+                    codLstCOTA: row.CodLstCOTA
+                  },
+                })
+              }
+            })
+            .catch(err => {
+              console.log('err:', err)
+            })
+
+    console.log('objEVT:',objEVT);
+
+    var calendar = new Calendar(calendarEl, {
+      locale:'pt-br',
+      headerToolbar: {
+        left  : 'prev,next today',
+        center: 'title',
+        right : 'dayGridMonth,timeGridWeek,timeGridDay'
+      },
+      themeSystem: 'bootstrap',
+      events: objEVT,
+      // [ {backgroundColor:'#00c0ef',borderColor:'#00c0ef',title:'Lunch',start:new Date(y, m, d, 12, 0),end:new Date(y, m, d, 14, 0),allDay:false,}, ],
+      editable  : true,
+      // droppable : true, // this allows things to be dropped onto the calendar !!!
+      /*
+      drop      : function(info) {
+        // is the "remove after drop" checkbox checked?
+        if (checkbox.checked) {
+          // if so, remove the element from the "Draggable Events" list
+          info.draggedEl.parentNode.removeChild(info.draggedEl);
+        }
+      }*/
+    });
+
+    calendar.render();
+
+    /* ADDING EVENTS */
+    var currColor = '#3c8dbc' //Red by default
+    // Color chooser button
+    $('#color-chooser > li > a').click(function (e) {
+      e.preventDefault()
+      // Save color
+      currColor = $(this).css('color')
+      // Add color effect to button
+      $('#add-new-event').css({
+        'background-color': currColor,
+        'border-color'    : currColor
+      })
+    })
+    $('#add-new-event').click(function (e) {
+      e.preventDefault()
+      // Get value and make sure it is not null
+      var val = $('#new-event').val()
+      if (val.length === 0) {
+        return
+      }
+
+      // Create events
+      var event = $('<div />')
+      event.css({
+        'background-color': currColor,
+        'border-color'    : currColor,
+        'color'           : '#fff'
+      }).addClass('external-event')
+      event.text(val)
+      $('#external-events').prepend(event)
+
+      // Add draggable funtionality
+      ini_events(event)
+
+      // Remove event from text input
+      $('#new-event').val('')
+    })
+  })
+</script>

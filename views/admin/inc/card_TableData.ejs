@@ -1,0 +1,129 @@
+<!-- >>> card_TableData.ejs -->
+<%
+    let thisINC=[], colsT = [], _thisFILE = __filename.split('\\').slice(-1)[0], title = '', sbTitle='';
+    _thisFILE=_thisFILE.substr(0,_thisFILE.indexOf('.'));
+    view.incs.forEach( inc => { if(inc.ejs===_thisFILE) { thisINC=inc; title = inc.tableTitle??"No Title"; sbTitle = inc.subTitle??''; } });
+    colsT = thisINC.columnsTitle||[];
+    let oGR = view.incs[0].objGraph??false;
+%>
+<script>
+  let oGRHC = null, grTitle = null, filterColumn = null, modalID = 'fmdTableData';
+    <% if(oGR){ %>
+  oGRHC = {type:'<%=oGR.type%>', grTitle:'<%=oGR.grTitle%>', filterColumn:'<%=oGR.filterColumn%>'};
+    <% } %>
+</script>
+
+<div class="row">
+    <div class="col-<%=(oGR?8:12)%>">
+        <div class="card">
+            <div class="card collapsed-card">
+                <div class="card-header">
+                    <h3 id="tblTitle" class="card-title">Listagem<%=(view.incs[0].tableTitle?` de:  ${view.incs[0].tableTitle}`:' geral')%> / Filtro</h3>
+                    <div class="card-tools">
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="divFiltroDtTB" class="card-body">
+                    <h3 id="tblTitle" class="card-title">Filtro não permitido neste contexto. Caso haja necessidade, solicite ao desenvolvedor.</h3>
+                </div>
+            </div>
+            <div class="card-body">
+
+                <table id="dtTb0" class="table Xtable-borderedX table-striped">
+                    <% if (colsT){ %>
+                    <thead id="tblHead">
+                    <tr><% colsT.forEach( col => { %> <th><%=col%></th> <% }); %> </tr>
+                    </thead>
+                    <tbody id="tblBody">
+                    </tbody>
+                    <% } %>
+                </table>
+
+            </div>
+        </div>
+    </div>
+    <% if(oGR){ %>
+    <!-- Gráfico HighCharts -->
+    <div class="col-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 id="tblTitle" class="card-title"><%=(oGR.grTitle??'Gráfico da tabela / filtro');%></h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div id="hChart" style="padding: 5px; width: auto; height: auto; align-content: center"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <% } %>
+</div>
+
+<div id="divModal"></div>
+<div id="pop"></div>
+
+<% if(oGR){ %>
+    <script src="../../js/Highcharts-11.1.0/code/highcharts.js"></script>
+<% } %>
+
+<!-- DataTables  & Plugins -->
+<script src="./plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="./plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="./plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="./plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+
+<script src="./plugins/datatables-buttons/js/dataTables.buttons.min.js"></script>
+<script src="./plugins/datatables-buttons/js/buttons.bootstrap4.min.js"></script>
+
+<script src="./plugins/jszip/jszip.min.js"></script>
+<script src="./plugins/pdfmake/pdfmake.min.js"></script>
+<script src="./plugins/pdfmake/vfs_fonts.js"></script>
+<script src="./plugins/datatables-buttons/js/buttons.html5.min.js"></script>
+<script src="./plugins/datatables-buttons/js/buttons.print.min.js"></script>
+<script src="./plugins/datatables-buttons/js/buttons.colVis.min.js"></script>
+
+<script src="./plugins/datatables-select/js/dataTables.select.js"></script>
+
+<!-- card_TableData specific script -->
+<%
+if ((view.incs??null) && (view.incs[0].js??null)) {
+  if (typeof view.incs[0].js === 'string'){
+    %>
+    <!-- adicionando script (<%=view.incs[0].js;%>) -->
+    <script src="../../js/<%=view.incs[0].js;%>"></script>
+    <%
+  }
+  else {
+    for(const k in view.incs[0].js){
+        %>
+        <!-- adicionando script (<%=view.incs[0].js[k];%>) -->
+        <script src="<%=view.incs[0].js[k];%>"></script>
+        <%
+    }
+  }
+}
+%>
+<script>
+  let iALT=0, iCTRL=0, iSHFT=0, cESC=0
+  $( document ).ready( function() {
+    $( window ).keydown( function( e ) {
+      iSHFT = ( !iSHFT )&&( e.keyCode === 16 );
+      iCTRL = ( !iCTRL )&&( e.keyCode === 17 );
+      iALT =  ( !iALT ) &&( e.keyCode === 18 );
+      if (e.keyCode === 27) cESC++
+      else                  cESC=0
+    } );
+    $( window ).keyup(   function( e ) {
+      iSHFT = ( iSHFT ) &&( !( e.keyCode === 16 ) );
+      iCTRL = ( iCTRL ) &&( !( e.keyCode === 17 ) );
+      iALT  = ( iALT )  &&( !( e.keyCode === 18 ) );
+      if ( cESC === 2 ) { _f.modalClose(modalID); cESC=0 }
+      else              { /** */ }
+    } );
+  } );
+</script>
+<!-- card_TableData.ejs <<< -->

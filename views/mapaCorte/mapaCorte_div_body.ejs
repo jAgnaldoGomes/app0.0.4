@@ -1,0 +1,971 @@
+<!-- >>> ----------------------------- mapaCorte_div_body.ejs --------------------------------- -->
+<style>
+
+  .log-box {
+    background: #434343;
+    color: #02a402;
+    height: 150px;
+    overflow-y: scroll;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 20px;
+    border-radius: 10px;
+  }
+
+</style>
+<div class="wrapper">
+
+  <div class="row">
+    <div class="col">
+      <div id="fabric-plates-container" class="container-fluid" style="padding: 15px;">
+
+      </div>
+    </div>
+  </div>
+  <!--
+  <div class="modal fade" id="modal-apontamento-servico" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog" role="document">
+          <div class="modal-content">
+              <div class="modal-header bg-warning">
+                  <h5 class="modal-title" id="modal-servico-titulo">Apontamento de Serviço</h5>
+                  <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+              </div>
+              <div class="modal-body">
+                  <input type="hidden" id="modal-peca-id">
+                  <input type="hidden" id="modal-servico-acao">
+                  <div class="form-group">
+                      <label id="label-obs-servico">Informe problemas ocorridos ou observações da execução:</label>
+                      <textarea class="form-control" id="modal-servico-obs" rows="4" placeholder="Ex: Trinca na lateral, erro na furação, refugo de chapa..."></textarea>
+                  </div>
+              </div>
+              <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                  <button type="button" class="btn btn-success" onclick="_fnc.mapaCorte.changes2db()">Salvar Registro</button>
+              </div>
+          </div>
+      </div>
+  </div>
+  -->
+  <div id="context-menu-peca" class="dropdown-menu" style="display: none; position: absolute; z-index: 1060;"></div>
+
+  <script type="text/javascript">
+    let
+      hrStart        = new Date().toLocaleString().split(',')[0],
+      fl             = '<%= __filename.toString().split("\\").slice(-3).join("/")%>',
+      actionCod      = parseInt('<%= params.actionCod ?? 2 %>'),
+      idPROJ         = parseInt('<%= params.idPROJ    ?? 0 %>'),
+      idMONT         = parseInt('<%= params.idMONT    ?? 0 %>'),
+      iORDER         = parseInt('<%= params.iORDER    ?? 0 %>'),
+      idPROD         = parseInt('<%= params.idPROD    ?? 0 %>'),
+      minhaMaquina   = `<%= process.env.COMPUTERNAME %>`,
+      _dataMaps      = {}, // Objeto com as informações das chapas e retângulos de corte
+      _obScales      = {}, // Armazena e persiste o controle de zoom de cada mapa individualmente
+      ioTitle        = 'MAPACORTE',
+      cfg            = {},
+      prdHumanStatus = {0:'...', 1:'Aguardando CodBarra', 2:'Produzido', 3:'Perda lançada'},
+      producaoStatus = {0:'container', 1:'pending', 2:'done', 3:'fault'},
+      statusProducao = {'container':0, 'pending':1, 'done':2, 'fault':3},
+      // <editor-fold defaultstate="collapsed" desc="... PopUp-Menu"> //GEN-BEGIN:PopUp-Menu
+      cMenu          = null,
+      _pop           = {
+        contextMenu: async function(e, objDiv){
+          // criar menu dinamicamente, conforme a necessidade do formulário em exibição
+          let
+                  oSrc = await _l.parseEvtFindClass(e, 'cut-rect');
+          const menu = document.getElementById('context-menu-peca');
+
+          const $elCUT = $(oSrc.trgCUT)[0].obj;
+          const id = $elCUT.getAttribute('data-id');
+          const tipo = $elCUT.getAttribute('data-tipo');
+          const nome = $elCUT.getAttribute('data-nome');//$($elCUT[0]).attr('data-nome');
+          const emChapa = ($elCUT.classList??[]).contains('plate')
+
+          let html = `<span class="dropdown-item dropdown-header bg-light text-dark font-weight-bold">Peça: ${nome}</span>`;
+
+          if(emChapa){
+            html += `<a class="dropdown-item text-danger" href="#" onclick="_fnc.mapaCorte.move2Container('${id}')">
+            <i class="fas fa-box-open mr-2"></i> Mover para o Container </a>
+            <div class="dropdown-divider"></div>`;
+          }
+          else{
+            html += `<a class="dropdown-item text-muted disabled" href="#">
+            <i class="fas fa-arrows-alt mr-2"></i> Arraste de volta para o mapa </a>
+            <div class="dropdown-divider"></div>`;
+          }
+
+          // const servicos = this.servicosPorTipo[tipo] || [];
+          //
+          // servicos.forEach(s => {
+          // html += `<a class="dropdown-item" href="#" onclick="_fnc.mapaCorte.showModal('${s.acao}', '${id}', '${nome}')">
+          // <i class="${s.icone} mr-2"></i> ${s.texto} </a>`;
+          // });
+
+          menu.innerHTML = html;
+          menu.style.left = `${e.pageX}px`;
+          menu.style.top = `${e.pageY}px`;
+          menu.style.display = 'block';
+
+          const fecharMenu = () => {
+            menu.style.display = 'none';
+            document.removeEventListener('click', fecharMenu);
+          };
+
+          setTimeout(() => document.addEventListener('click', fecharMenu), 10);
+        },
+      },
+      // </editor-fold>//GEN-END:PopUp-Menu
+      // <editor-fold defaultstate="collapsed" desc="... Funções a alterar"> //GEN-BEGIN:Funções a alterar
+      _fnc           = {
+        removeClassesPorPrefixo: async function(prefixo, alvo = null){
+          if (!prefixo) return;
+
+          const regex = new RegExp(`\\b${prefixo}\\w*\\b`, 'g');
+          let elementos = [];
+
+          // 1. Se nenhum alvo for passado, busca em TODOS os elementos da página
+          if (!alvo) {
+            elementos = document.querySelectorAll('body *');
+          }
+          // 2. Se for uma string (classe, id, tag, etc.), usa o querySelectorAll
+          else if (typeof alvo === 'string') {
+            elementos = document.querySelectorAll(alvo);
+          }
+          // 3. Se for o próprio objeto do elemento HTML (ou uma lista deles)
+          else if (alvo.nodeType) {
+            elementos = [alvo];
+          }
+          else if (alvo.forEach) {
+            elementos = alvo;
+          }
+
+          // Executa a limpeza em todos os elementos encontrados
+          elementos.forEach(el => {
+            if (el.className && typeof el.className === 'string') {
+              el.className = el.className.replace(regex, '').trim().replace(/\s+/g, ' ');
+            }
+          });
+        },
+        removeStylesPorPrefixo : async function(prefixo, alvo = null){
+          if (!prefixo) return;
+
+          let elementos = [];
+
+          // 1. Se nenhum alvo for passado, busca em TODOS os elementos da página
+          if (!alvo) {
+            elementos = document.querySelectorAll('body *');
+          }
+          // 2. Se for uma string (classe, id, tag, etc.), usa o querySelectorAll
+          else if (typeof alvo === 'string') {
+            elementos = document.querySelectorAll(alvo);
+          }
+          // 3. Se for o próprio objeto do elemento HTML (ou uma lista deles)
+          else if (alvo.nodeType) {
+            elementos = [alvo];
+          }
+          else if (alvo.forEach){
+            elementos = alvo;
+          }
+
+          // Executa a limpeza em todos os elementos encontrados
+          elementos.forEach(el => {
+            if (el.style && el.style.length > 0) {
+              // Array.from(el.style) retorna os nomes em kebab-case (ex: "max-width")
+              const propriedades = Array.from(el.style);
+
+              propriedades.forEach(propKebab => {
+                // Converte kebab-case para camelCase (ex: "max-width" vira "maxWidth")
+                const propCamel = propKebab.replace(/-([a-z])/g, g => g[1].toUpperCase());
+
+                // Verifica se a propriedade em camelCase começa com o seu prefixo
+                if (propCamel.startsWith(prefixo)) {
+                  el.style.removeProperty(propKebab);
+                }
+              });
+            }
+          });
+        },
+        div_DblClick           : async function( e ){
+          e.preventDefault();
+          await _fnc.mapaCorte.giraItem( e )
+        },
+        div_RightClick         : async function(e){
+          e.preventDefault();
+          await _pop.contextMenu(e)
+        },
+        mapaCorte              : {
+          add2Container        : function(rect){
+            const container = document.getElementById('pecas-container-sobressalentes');
+            const msg = container.querySelector('.long-msg');
+            if (msg) msg.remove();
+            const div = document.createElement('div');
+            this.removeClassesPorPrefixo('status', div)
+            div.className = 'cut-rect status-container interact-peca text-white mb-2 p-2';
+            div.style.background = '#4abfbf';
+            div.style.border = '1px solid #495057';
+            div.style.borderRadius = '3px';
+            div.style.cursor = 'move';
+            div.style.fontSize = '12px';
+            div.setAttribute('data-id', rect.CodEtiqueta);
+            div.setAttribute('data-nome', rect.dsc);
+            div.setAttribute('data-orig-w', rect.width);
+            div.setAttribute('data-orig-h', rect.height);
+            div.setAttribute('data-orig-x', '0');
+            div.setAttribute('data-orig-y', '0');
+            div.innerHTML = '<strong>${rect.dsc}</strong><br><small>${rect.width} x ${rect.height}mm</small>';
+            div.addEventListener('contextmenu', (e) => { _fnc.div_RightClick(e);});
+            container.appendChild(div);
+          },
+          // <editor-fold defaultstate="collapsed" desc="... disabled function BIP"> //GEN-BEGIN:disabled function BIP
+          // bip                  : async function(status){
+          //   try     {
+          //     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          //     const oscillator = audioCtx.createOscillator();
+          //     const gainNode = audioCtx.createGain();
+          //     oscillator.connect(gainNode);
+          //     gainNode.connect(audioCtx.destination);
+          //     // if (status === 'done'){
+          //     oscillator.type = 'sine';                             // Bip agudo e curto de sucesso (Sucesso no corte)
+          //     oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota Lá (A5)
+          //     gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          //     oscillator.start();
+          //     oscillator.stop(audioCtx.currentTime + 0.15);
+          //     // }
+          //   }
+          //   catch(e){
+          //     console.error("Áudio de contexto bloqueado ou indisponível.", e);
+          //   }
+          // },
+          // </editor-fold>//GEN-END:disabled function BIP
+          changes2db           : function(){
+            const pecaId = document.getElementById('modal-peca-id').value;
+            const acao = document.getElementById('modal-servico-acao').value;
+            const observacao = document.getElementById('modal-servico-obs').value;
+            fetch('/mapa-corte/salvar-servico', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pecaId, acao, observacao })
+            })
+            .then(res => res.json())
+            .then(data => {
+              if(data.success) {
+                $('#modal-apontamento-servico').modal('hide');
+                toastr.success('Apontamento técnico gravado com sucesso!');
+              }
+            });
+          },
+          /**
+           *
+           * @param CodEtiqueta    - id do elemento na tela
+           * @param novoStatus - producaoStatus = {0:'container', 1:'pending', 2:'done', 3:'fault'}
+           * @returns {Promise<void>}
+           */
+          changeStatus         : async function (CodEtiqueta, novoStatus) {
+            const
+              elPeca = document.querySelector(`[data-id="${CodEtiqueta}"]`),
+              elItem = document.querySelector(`[id="itn_${CodEtiqueta}"]`);
+            //
+            if (elPeca && elItem) {
+              // 0. Atualiza a linha do item
+              await _fnc.removeClassesPorPrefixo('status-', elItem)
+              await _fnc.removeStylesPorPrefixo('background', elItem)
+              elItem.classList.add(`status-${producaoStatus[novoStatus]}`);
+              let elLN = document.querySelector(`[id=stt_${CodEtiqueta}]`)
+              if (elLN)
+                elLN.innerHTML = prdHumanStatus[novoStatus]
+
+              // 1. Atualiza visual do bloco
+              // elPeca.classList.remove('status-pending', 'status-progress', 'status-done', 'status-fault');
+              await _fnc.removeClassesPorPrefixo('status-', elPeca)
+              await _fnc.removeStylesPorPrefixo('background', elPeca)
+              elPeca.classList.add(`status-${producaoStatus[novoStatus]}`);
+              // Animação de pulso para chamar atenção visual do operador
+              elPeca.style.transform = 'scale(0.96)';
+              setTimeout(() => elPeca.style.transform = 'scale(1)', 180);
+              // 2. Sincroniza o status no objeto de dados em memória
+              let indexChapaAlvo = null;
+              _dataMaps.mapas.forEach(mapa => {
+                const p = mapa.rects.find(r => r.CodEtiqueta === Number(CodEtiqueta));
+                if (p) {
+                  p.status = producaoStatus[novoStatus];
+                  indexChapaAlvo = mapa.index;
+                }
+              });
+              // 3. Atualiza dinamicamente o contador do cabeçalho daquela chapa sem re-renderizar a tela inteira
+              if (indexChapaAlvo) {
+                const mapa = _dataMaps.mapas.find(m => m.index === indexChapaAlvo);
+                const total = mapa.rects.length;
+                const prontos = mapa.rects.filter(r => r.status === producaoStatus[novoStatus]).length;
+                const badge = document.getElementById(`counter-plate-${indexChapaAlvo}`);
+                if (badge) badge.innerText = `Pronto: ${prontos} / ${total}`;
+              }
+/*
+              // 4. Emite aviso sonoro para o operador de produção
+              await _fnc.mapaCorte.bip(producaoStatus[novoStatus]);
+*/
+            }
+          },
+          adicionarLogProducao : async function(item){
+            this.producao.add(item); return true
+          },
+          changeZoom           : async function(plateIndex, amount, _dataMaps){
+            const newScale = _obScales[plateIndex] + amount;
+            if (newScale >= 0.05 && newScale <= 0.75) {
+              _obScales[plateIndex] = newScale;
+              await this.refreshMap(plateIndex, _dataMaps);
+            }
+          },
+          getData              : async function(actionCod = 0, idPROJ = null, idMONT = null, iORDER = null, idPROD = null){
+            let url = '';
+            url = `${HOST_URL}/api/packerOtmz/${actionCod}/${idPROJ}/${idMONT ?? 0}/${iORDER ?? 0}/${idPROD ?? 0}`
+            return await fetch(`${url}`).then(async data => { return data.json() })
+          },
+          giraItem             : async function (e){
+            let elitn = e.target??e;
+            let
+                    mapIdx = $(elitn).attr('data-plate-index'),
+                    itnIdx = $(elitn).attr('data-id'),
+                    itnOrd = $(elitn).attr('data-iOrd');
+            let itn  = _dataMaps.mapas[mapIdx].rects[itnOrd];
+            itn.rot = !itn.rot;
+            await _fnc.mapaCorte.updItem( elitn, itn, mapIdx );
+            await _fnc.mapaCorte.setInnerHtml( elitn, itn );
+          },
+          move2Container       : function(id){
+            const el = document.querySelector(`.interact-peca[data-id="${id}"]`);
+            if (!el) return;
+            const rect = {
+              CodEtiqueta: id,
+              dsc: el.getAttribute('data-nome'),
+              // tipo: el.getAttribute('data-tipo'),
+              width: el.getAttribute('data-orig-w'),
+              height: el.getAttribute('data-orig-h')
+            };
+            el.remove();
+            this.add2Container(rect);
+            this.saveItemPoints(id, 0, 0, rect.width, rect.height, 'container');
+          },
+          showModal            : function(acao, id, nome){
+            document.getElementById('modal-peca-id').value = id;
+            document.getElementById('modal-servico-acao').value = acao;
+            document.getElementById('modal-servico-titulo').innerText = `Apontamento [${acao.toUpperCase()}] - Peça: ${nome}`;
+            document.getElementById('modal-servico-obs').value = '';
+            $('#modal-apontamento-servico').modal('show');
+          },
+          refreshMap           : async function(index, data){
+            const mapa = data.mapas.find(m => m.index === index);
+            if (!mapa) return;
+            const plate = document.querySelector(`.plate[data-plate-id="${index}"]`);
+            if (!plate) return;
+
+            plate.style.width = `${mapa.maxWidth * _obScales[index]}px`;
+            plate.style.height = `${mapa.maxHeight * _obScales[index]}px`;
+
+            plate.querySelectorAll('.cut-rect').forEach(div => {
+              const iOrd = div.getAttribute('data-iOrd');
+              const rect = mapa.rects[iOrd];
+              // Se foi arrastada manualmente, preserva a nova coordenada milimétrica alterada
+              rect.x = parseFloat(div.getAttribute('data-orig-x')) || rect.x;
+              rect.y = parseFloat(div.getAttribute('data-orig-y')) || rect.y;
+              this.setCoords(div, rect, _obScales[index]);
+            });
+          },
+          /** ao mover uma peça no mapa dispara esta função... */
+          saveItemPoints       : function(id, x, y, w, h, status) {
+            fetch('/mapa-corte/saveItemPoints', {
+              method : 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body   : JSON.stringify({id, x, y, w, h, status})
+            })
+            .then(res => res.json())
+            .then(data => {
+              if(data.success)
+                toastr.success('Configuração sincronizada no MariaDB!');
+            });
+          },
+          setCoords            : async function(elDiv, rect, currentScale){
+            elDiv.style.left = `${rect.x * currentScale}px`;
+            elDiv.style.top = `${rect.y * currentScale}px`;
+            elDiv.style.width = `${(!rect.rot ? rect.width : rect.height) * currentScale}px`;
+            elDiv.style.height = `${(!rect.rot ? rect.height : rect.width) * currentScale}px`;
+          },
+          setInnerHtml         : async function(elDiv, rect){
+            let strHtml = `
+          <div>
+            <strong>${rect.rot ? rect.height : rect.width} x ${rect.rot ? rect.width : rect.height}</strong><br>
+            <span style="font-size:10px">iORD: ${rect.iORD}, codBarra: ${rect.CodEtiqueta}, rot: ${rect.rot}</span>
+          </div>
+          <div class="rect-meta">${rect.data.dsc}</div>
+        `
+            if (elDiv[0]??null)
+              $(elDiv)[0].innerHTML = strHtml;
+            else
+              elDiv.innerHTML = strHtml;
+          },
+          updItem              : async function(el, rect, mapIdx){
+            let currScale = _obScales[mapIdx] ?? 0.22;
+            $(el)[0].style = `left:${rect.x * currScale}px;
+        top:${rect.y * currScale}px;
+        width:${(!rect.rot ? rect.width : rect.height) * currScale}px;
+        height:${(!rect.rot ? rect.height : rect.width) * currScale}px;`;
+          },
+          producao             : {
+            qTotal     : 0,
+            qDone_     : 0,
+            qPend_     : 0,
+            qFault     : 0,
+            lstPROD    : [],
+            add        : async function(item){
+              // verificar se já existe o item na lista ..
+              // se a diferença de timer for < 5000 ou seja 5 segundos pode ser que o usuário deseje cancelar o item
+              if( !item.status) item.status = 2
+              // const completedItems = mapa.rects.filter(r => r.status === producaoStatus[2]).length;
+              const qLI = _fnc.mapaCorte.producao.lstPROD.filter(li => li.CodEtiqueta === item.CodEtiqueta).length;
+              if(qLI === 0){
+                _fnc.mapaCorte.producao.lstPROD.push({
+                  //codigo : item.codigo,
+                  CodEtiqueta: item.CodEtiqueta,
+                  serial : item.serial,
+                  status : item.status ?? 2,
+                  time   : item.time
+                })
+                // quantidade total de peças na chapa, informado na carga do mapa
+                //_fnc.mapaCorte.producao.qTotal ++;
+                _fnc.mapaCorte.producao.qPend_ += (((item.status ?? 0) === 1) ? 1 : 0);
+                _fnc.mapaCorte.producao.qDone_ += (((item.status ?? 0) === 2) ? 1 : 0);
+                _fnc.mapaCorte.producao.qFault += (((item.status ?? 0) === 3) ? 1 : 0);
+                this.makeLstProd().then(()=>{/* */})
+              }
+              else         {
+                /** TODO: verificar */
+                // o tem já está na lista... o que fazer?
+                // será que dá pra confiar em algo do tipo:
+                //  duplicidade de leitura ==> cancelar a leitura??
+              }
+
+              if ((idMONT>0) && ( _fnc.mapaCorte.producao.qTotal === _fnc.mapaCorte.producao.lstPROD.length )){
+                _l.swall.addSwallDialog(
+                /* title,    */ ' ',
+                /* body,     */ `<div class="card bg-success">
+                                 <div class="card-header">
+                                 <strong><h2>Encerramento de produção...</h2></strong>
+                                 </div>
+                                 <div class="card-body"><h2>
+                                   A produção desta chapa está finalizada.<br>
+                                   Passe o scanner em outro código para iniciar uma nova chapa!!</h2>
+                                 </div>
+                                 </div>`,
+                /* footer,   */ ``,
+                /* icon,     */ null,
+                /* width,    */ 900,
+                /* position  */ 'center',
+                /* timer     */ 5000
+                )
+                socket.emit(`montagemFinalizada`, {idMONT})
+                await _fnc.mapaCorte.initPage()
+              }
+              return true;
+            },
+            makeLstProd: async function(){
+              let $idScann = $('#idScanner'), $log = $('#log_producao');
+              if ($idScann[0]){
+                $log.empty()
+                _fnc.mapaCorte.producao.lstPROD.forEach( (itn, idx) => {
+                  if (idx===0) $idScann.empty().append(itn.serial)
+                  let divItnProd = $(`<div/>`, {id: `lnItn_${Number(itn.CodEtiqueta)}`, style: 'padding: 2px;', class: `producao-badge`});
+                  $(divItnProd).addClass(`status-${producaoStatus[itn.status??2]}`)
+                  divItnProd.append(`[${new Date().toLocaleTimeString()}] ${itn.CodEtiqueta}`);
+                  $log.append(divItnProd);
+                })
+              }
+            }
+          },
+          initPage             : async function(){
+            idMONT=0;
+            $(document.querySelector('#idScanner')).empty()
+            $(document.querySelector('#log_producao')).empty()
+            let url = '', infoPRJ = {}
+            url = `${HOST_URL}/api/packerOtmz/${idPROJ}`
+            infoPRJ = await fetch(`${url}`).then(async data => { return data.json() })
+            document.getElementById('fabric-plates-container')
+              .innerHTML = `
+  <div class="coluna" style="background: #e9ecef; border-radius: 8px;">
+    <h2>Painel de acesso à produção de CORTE</h2>
+    <div class="card card-primary card-outline">
+      <div class="card-header">
+        <h3>Produção pendente</h3>
+      </div>
+      <div id="montagensCorte" class="log-box">
+        <ul id="ulMontagensCorte">
+          <li id="idMont_001">
+            <div class="row">
+              <div class="col-6">CR.I.6</div>
+              <div class="col-3">12 montagens</div>
+              <div class="col-3">80 peças</div>
+            </div>
+          </li>
+          <li id="idMont_001">
+            <div class="row">
+              <div class="col-6">CR.I.8</div>
+              <div class="col-3">18 montagens</div>
+              <div class="col-3">36 peças</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        Total de 5 chapas.
+      </div>
+    </div>
+    <div class="card">
+      <p><h4><strong>
+        <center>
+          Para iniciar a produção faça a leitura do código de barras da Chapa, nas etiquetas que você recebeu para produção.
+        </center></strong>
+      </h4></p>
+    </div>
+  </div>`;
+          },
+          show                 : async function(actionCod, idPROJ, idMONT, iORDER, idPROD){
+
+            _fnc.mapaCorte.producao.lstPROD = [];
+            _dataMaps = {};
+            _dataMaps = await this.getData(actionCod, idPROJ, idMONT, iORDER, idPROD);
+            console.log(`mapaCorte.show() . _dataMaps:`, _dataMaps)
+            if (_dataMaps) {
+              const container = document.getElementById('fabric-plates-container');
+              container.innerHTML = '';
+              // Cria a estrutura de colunas dinamicamente dentro do container único
+              container.innerHTML = `
+  <div class="row">
+      <div class="col-md-12" id="mapas-render-target">
+          <span style="font-size:10px">message: ${_dataMaps.message??'Aguarde!!!'}</span><br>
+          <span style="font-size:10px">Montando objetos...</span>
+      </div>
+  </div>
+  `;
+
+              const mapasTarget = document.getElementById('mapas-render-target');
+              const containerLateral = document.getElementById('pecas-container-sobressalentes');
+
+              if (_dataMaps.mapas??null) {
+                // Limpa o texto de carregamento antes de injetar os mapas
+                mapasTarget.innerHTML = '';
+
+                _dataMaps.mapas.forEach(mapa => {
+                  if (!_obScales[mapa.index]) _obScales[mapa.index] = 0.2;
+
+                  const totalItems = mapa.rects.length;
+                  const completedItems = mapa.rects.filter(r => r.status === statusProducao['done']).length;
+
+                  const wrapper = document.createElement('div');
+                  wrapper.className = 'plate-wrapper card card-outline card-primary mb-4';
+
+                  const header = document.createElement('div');
+                  header.className = 'plate-header card-header d-flex justify-content-between align-items-center';
+
+                  const title = document.createElement('div');
+                  title.className = 'plate-info card-title font-weight-bold';
+                  title.innerHTML = `Montagem: ${mapa.sIdx/*mapa.index+1*/} - ${mapa.Chapa}mm
+              <span class="badge badge-info ml-2" id="counter-plate-${mapa.index}">Pronto: ${completedItems}/${totalItems}</span>`;
+                  header.appendChild(title);
+
+                  const zoomControls = document.createElement('div');
+                  zoomControls.className = 'zoom-controls card-tools btn-group';
+
+                  const btnOut = document.createElement('button');
+                  btnOut.className = 'btn btn-xs btn-default';
+                  btnOut.innerText = 'Zoom -';
+                  btnOut.onclick = () => _fnc.mapaCorte.changeZoom(mapa.index, -0.04, _dataMaps);
+
+                  const btnIn = document.createElement('button');
+                  btnIn.className = 'btn btn-xs btn-default';
+                  btnIn.innerText = 'Zoom +';
+                  btnIn.onclick = () => _fnc.mapaCorte.changeZoom(mapa.index, 0.04, _dataMaps);
+
+                  zoomControls.appendChild(btnOut);
+                  zoomControls.appendChild(btnIn);
+                  header.appendChild(zoomControls);
+                  wrapper.appendChild(header);
+
+                  const scrollContainer = document.createElement('div');
+                  scrollContainer.className = 'plate-scroll-container card-body';
+                  scrollContainer.style.overflow = 'auto';
+
+                  const plate = document.createElement('div');
+                  const plateItens = document.createElement('div');
+                  plateItens.className = 'plate-footer'
+                  const tableItens = document.createElement('table');
+                  tableItens.classList = 'tblStyle';
+
+                  let strTableItens =
+                          `<thead><tr style="background:#808080;height: 35px;border:2px">
+                  <th>Ord.</th><th>Larg.</th><th>Alt..</th><th>Descrição.</th><th>Status.</th><th>Código de Barras.</th>
+                  </tr></thead><tbody>`
+
+                  plate.className = 'plate p-0';
+                  plate.setAttribute('data-plate-id', mapa.index);
+                  plate.style.width = `${mapa.maxWidth * _obScales[mapa.index]}px`;
+                  plate.style.height = `${mapa.maxHeight * _obScales[mapa.index]}px`;
+                  plate.style.position = 'relative';
+                  plate.style.background = '#e9ecef';
+                  plate.style.border = '2px solid #6c757d';
+
+                  mapa.rects.forEach( (rect, iOrd) => {
+                    // // Se a peça vier com status 'container', envia direto para a barra lateral esquerda
+                    // if(rect.status === producaoStatus[0]){
+                    //   _fnc.mapaCorte.add2Container(rect);
+                    //   return;
+                    // }
+                    const
+                      w = rect.rot ? rect.height : rect.width,
+                      h = rect.rot ? rect.width : rect.height,
+                      div = document.createElement('div');
+                    if( !rect.status ) rect.status = statusProducao[1];
+                    // div.className = `cut-rect status-${producaoStatus[rect.status]??1} interact-peca text-white`;
+                    div.className = `cut-rect interact-peca text-white`;
+                    div.style.backgroundColor = 'rgba(52, 152, 219, 0.85)';
+                    div.style.border = '1px solid #2980b9';
+                    div.style.padding = '4px';
+                    div.style.fontSize = '11px';
+                    div.style.overflow = 'hidden';
+                    div.style.cursor = 'move';
+
+                    div.setAttribute('data-id', rect.CodEtiqueta);
+                    div.setAttribute('data-iOrd', iOrd);
+                    div.setAttribute('data-plate-index', mapa.index);
+                    div.setAttribute('data-orig-x', rect.x);
+                    div.setAttribute('data-orig-y', rect.y);
+                    div.setAttribute('data-orig-w', rect.width);
+                    div.setAttribute('data-orig-h', rect.height);
+                    div.setAttribute('data-tipo', rect.tipo??'vidro');
+                    div.setAttribute('data-nome', rect.dsc || `CodBarra ${rect.CodEtiqueta}`);
+
+                    div.innerHTML = `<strong>${rect.dsc || rect.CodEtiqueta}</strong><br>${w} x ${h}`;
+
+                    _fnc.mapaCorte.setCoords(div, rect, _obScales[mapa.index]);
+                    _fnc.mapaCorte.setInnerHtml(div, rect);
+                    /**
+                     * adicionar eventos segundo critérios de manipulação da montagem
+                    div.addEventListener('dblclick', async(e) => { await _fnc.div_DblClick(e); });
+                    // Menu de Contexto Customizado ao clicar com botão direito
+                    div.addEventListener('contextmenu', async(e) => {e.preventDefault(); await _pop.contextMenu(e, div);});
+                    */
+                    plate.appendChild(div);
+
+                    strTableItens += `<tr id="itn_${rect.CodEtiqueta}" ${((rect.status??1)>1)?' class="status-'+producaoStatus[rect.status]+'"':''}
+                                      style="background-color: ${iOrd%2===0?'#aaa':'#bbb'}">
+                                    <td>${iOrd+1}</td>
+                                    <td>${rect.width}</td>
+                                    <td>${rect.height}</td>
+                                    <td>${rect.name}</td>
+                                    <td id="stt_${rect.CodEtiqueta}">${prdHumanStatus[rect.status??1]}</td>
+                                    <td>${rect.CodEtiqueta}</td>
+                                  </tr>
+                                `;
+                    _fnc.mapaCorte.producao.qTotal = mapa.rects.length
+                  });
+                  scrollContainer.appendChild(plate);
+                  strTableItens += '</tbody></table>'
+                  tableItens.innerHTML = strTableItens
+
+                  plateItens.appendChild(tableItens)
+
+                  scrollContainer.appendChild(document.createElement('hr'));
+                  scrollContainer.appendChild(plateItens);
+                  wrapper.appendChild(scrollContainer);
+                  mapasTarget.appendChild(wrapper);
+                });
+
+                // Inicializa a física do Interact.js nas novas DIVs geradas
+                _fnc.mapaCorte.initInteractJS();
+              }
+
+              _dataMaps.mapas.forEach(mapa => {
+                mapa.rects.forEach(rect => {
+                  if((rect.status ?? 1) > 1){
+                    this.changeStatus(rect.CodEtiqueta, rect.status)
+                    this.adicionarLogProducao({
+                      codigo : rect.CodEtiqueta,
+                      CodEtiqueta: rect.CodEtiqueta,
+                      serial : '',
+                      status : rect.status ?? 2,
+                      time   : new Date().getTime()
+                    })
+                  }
+                })
+              });
+
+            }
+
+            _fnc.mapaCorte.atualizarTelaInfo()
+
+          },
+          updateView           : async function(item){
+            await this.adicionarLogProducao(item).then( async () => {
+              await this.changeStatus(parseInt(item.CodEtiqueta), item.status??2);
+            })
+          },
+          verificarDestinoDrop : function(elemento){
+            const idxChapa = elemento.getAttribute('data-plate-index');
+            const id = elemento.getAttribute('data-id');
+            const w = elemento.getAttribute('data-orig-w');
+            const h = elemento.getAttribute('data-orig-h');
+            if (elemento.parentElement && elemento.parentElement.classList.contains('plate')) {
+              const escala = _obScales[idxChapa] || 0.2;
+              let x = parseFloat(elemento.getAttribute('data-orig-x')) || 0;
+              let y = parseFloat(elemento.getAttribute('data-orig-y')) || 0;
+              elemento.style.position = 'absolute';
+              elemento.style.transform = 'none';
+              elemento.style.zIndex = '';
+              elemento.style.width = `${w * escala}px`;
+              elemento.style.height = `${h * escala}px`;
+              elemento.style.left = `${x * escala}px`;
+              elemento.style.top = `${y * escala}px`;
+              elemento.className = `cut-rect status-pending interact-peca text-white`;
+              this.saveItemPoints(id, Math.round(x), Math.round(y), w, h, 'mapa');
+            }
+            else{
+              this.move2Container(id);
+            }
+          },
+          initInteractJS       : function(){
+            const self = this;
+            interact('.interact-peca')
+                    .draggable({
+                      inertia  : true,
+                      listeners: {
+                        move(event) {
+                          const target = event.target;
+                          const idxChapa = target.getAttribute('data-plate-index');
+                          const escala = idxChapa ? (_obScales[idxChapa] || 0.2) : 1;
+                          let x = (parseFloat(target.getAttribute('data-orig-x')) || 0) + (event.dx / escala);
+                          let y = (parseFloat(target.getAttribute('data-orig-y')) || 0) + (event.dy / escala);
+                          target.setAttribute('data-orig-x', x);
+                          target.setAttribute('data-orig-y', y);
+                          if (target.parentElement && target.parentElement.classList.contains('plate')) {
+                            target.style.left = `${x * escala}px`;
+                            target.style.top = `${y * escala}px`;
+                          } else {
+                            // Comportamento fluido para arrasto a partir do container lateral
+                            target.style.transform = `translate(${event.clientX - 50}px, ${event.clientY - 20}px)`;
+                            target.style.position = 'fixed';
+                            target.style.zIndex = '9999';
+                          }
+                        },
+                        end(event) {
+                          self.verificarDestinoDrop(event.target);
+                        }
+                      }
+                    })
+                    .resizable({
+                      edges: { right: true, bottom: true },
+                      listeners: {
+                        move(event) {
+                          const target = event.target;
+                          const idxChapa = target.getAttribute('data-plate-index');
+                          if (!idxChapa) return;
+                          const escala = _obScales[idxChapa] || 0.2;
+                          let wReal = event.rect.width / escala;
+                          let hReal = event.rect.height / escala;
+                          target.style.width = `${event.rect.width}px`;
+                          target.style.height = `${event.rect.height}px`;
+                          target.setAttribute('data-orig-w', Math.round(wReal));
+                          target.setAttribute('data-orig-h', Math.round(hReal));
+                        },
+                        end(event) {
+                          self.verificarDestinoDrop(event.target);
+                        }
+                      }
+                    });
+            interact('.plate').dropzone({
+              accept: '.interact-peca',
+              ondrop(event) {
+                const peca = event.relatedTarget;
+                const chapa = event.target;
+                peca.setAttribute('data-plate-index', chapa.getAttribute('data-plate-id'));
+                chapa.appendChild(peca);
+              }
+            });
+          },
+          atualizarTelaInfo    : function(){
+            $('#nome-estacao').empty().append(minhaMaquina);
+            $('#op-nome').empty().append(userNom)
+            $('#op-status').empty().append('OCIOSO')
+          },
+
+        },
+      }
+      // </editor-fold>//GEN-END:Funções a alterar
+    ;
+    // --- LÓGICA DE EVENTOS (SOCKET.IO & ATUALIZAÇÃO AUTOMÁTICA) ---
+    // Inicializa canal de escuta do Socket
+    if (typeof io !== 'undefined') {
+
+      socket.on('statusItemAtualizado', (payload) => {
+        // payload esperado do servidor: { CodEtiqueta: 1225, status: 'done' }
+        _fnc.mapaCorte.changeStatus(payload.CodEtiqueta, producaoStatus[payload.status]);
+      });
+
+      socket.on('scannedCode', async (dadosDoScanner) => {
+        // console.log(`fl:${fl} - [CLIENTE] Código repassado pelo servidor:`, dadosDoScanner)
+        // Regra de validação: Verifica se o bip pertence a esta estação de trabalho específica
+
+        if (dadosDoScanner.maquina === minhaMaquina || minhaMaquina === '127.0.0.1') {
+          // console.log(`fl:${fl} - Leitura capturada via Socket para esta máquina:`, dadosDoScanner.CodEtiqueta);
+          // Injeta o valor lido diretamente no input da tela
+          $('#idScanner').innerHTML = dadosDoScanner.snu
+
+          if((dadosDoScanner.type ?? null) === 0){
+            // leitura de código de chapa...
+            // carregar o mapa referente ao código
+            idMONT = dadosDoScanner.numMont
+            iORDER = dadosDoScanner.ordMont
+            await _fnc
+              .mapaCorte
+              .show(actionCod, idPROJ, idMONT, iORDER, idPROD)
+          }
+          else                                   {
+            let flxUpdView = (
+                    (dadosDoScanner.numMont===idMONT && _dataMaps.mapas?.length === 1) ||
+                    (idMONT === 0 && _dataMaps.mapas?.length > 1)
+            )
+            if (flxUpdView){
+              /* leitura de Etiqueta de ítem */
+              // console.log(`[ y ] Identificada a leitura de uma Etiqueta a ser adicionada à produção: `, dadosDoScanner)
+              // Dispara a sua lógica existente de atualização do painel
+              _fnc.mapaCorte.changeStatus(dadosDoScanner.CodEtiqueta, 2).then(()=>{});
+              _fnc.mapaCorte.adicionarLogProducao(dadosDoScanner).then(()=>{})
+              /**
+               * TODO: Aqui deve ficar a atualização do banco de dados...
+               */
+             /* _fnc.mapaCorte.updateDB(dadosDoScanner).then( async status => {
+                if (status.success){
+                  /!* atualização bem sucedida ... *!/
+                  io.emit('OK_OK_OK_OK')
+                }
+                else {
+                  /!* erro na atuzlização ... *!/
+                  io.emit('KO_KO_KO_KO')
+                }
+              })*/
+            }
+            else if (idMONT===0)                  {
+              console.log(`[-?-?-] Leitura de PRODUÇÃO sem Montagem estar aberta`)
+              socket.emit('Info_SCANERR_KO_NOMAPVIEW')
+            }
+            else if (idMONT>0)                  {
+              // console.log(`[ Y ] Identificada a leitura de uma Etiqueta fora da montagem atual: `, dadosDoScanner)
+              /**
+               * avisar que a leitura não faz parte da chapa em exibição...
+               */
+              _l.toast
+                .addToastBaloonMessage(
+                        'Leitura de etiqueta fora do esperado...',   // title,
+                        'danger',                                   // msgType
+                        `<div class="alert">A leitura efetuada não pertence à montagem em exibição na tela<br><br>VERIFIQUE!!!</div>`, // body,
+                        null,                                     // image,
+                        null,                                    // icon,
+                        true,                                   // autohide
+                        30000,                                 // delay
+                        null,                                 // fncClick
+                        null                                 // fncCloseClick
+                )
+            }
+          }
+        }
+        else {
+          console.log(`fl:${fl} - Código destinado à maquina: [${dadosDoScanner.maquina}] <> minhaMaquina[${minhaMaquina}]`)
+        }
+      });
+
+      socket.on(`info_SCANNER_OK`, async function(data){
+        if (data.maquina === minhaMaquina){
+          console.log(`fl: ${fl}::socket.on('info_SCANNER_OK'); data`, data)
+          _l.swall
+            .addSwallDialog('',      /* title,               */
+                    `<div class="card bg-success">
+                   <div class="card-header">
+                   <strong><h2>Scanner ativo...</h2></strong>
+                   </div>
+                   <div class="card-body"><h2>
+                     <br>Scanner ativo em ${data.maquina}:<br>VID: ${data.vid}<br>PID: ${data.pid}<br>SERIAL: ${data.snu}<br>NOME: ${data.nom}</h2>
+                   </div>
+                   </div>`,/* body,                */
+                    '',      /* footer,              */
+                    '',      /* icon,                */
+                    900,     /* width,               */
+                    'center',/* position = 'center', */
+                    5000     /* timer = 3000         */)
+        }
+      });
+
+      socket.on(`info_SCANNER_KO`, async function(data){
+        console.log(`fl: ${fl}::socket.on('info_SCANNER_KO'); data`, data)
+        _l.swall
+        .addSwallDialog(
+                '',       // title,
+                `<div class="card bg-warning">
+                   <div class="card-header">
+                   <strong><h2>Erro no Scanner...</h2></strong>
+                   </div>
+                   <div class="card-body"><h2>
+                     <br>${data.msg}</h2>
+                   </div>
+                   </div>`, // body,
+                null,     // footer,
+                null,     // icon,
+                900,      // width,
+                'center', // position = 'center',
+                5000      // timer
+        )
+
+      });
+
+      socket.on(`info_SCANNER_KO_COD`, async function(data){
+        if (data.maquina === minhaMaquina){
+          console.log(`fl: ${fl}::socket.on('info_SCANNER_KO_COD'); data`, data)
+          _l.toast
+            .addToastBaloonMessage('Erro de leitura...',                   // title,
+                    'warning',                              // msgType
+                    `<div class="alert">${data.msg}</div>`, // body,
+                    null,                                   // image,
+                    null,                                   // icon,
+                    true,                                   // autohide
+                    15000,                                  // delay
+                    null,                                   // fncClick
+                    null                                    // fncCloseClick
+            )
+        }
+      });
+
+    }
+    else                           {
+      console.warn("Socket.io não detectado. Modo de simulação ativado no console.");
+    }
+
+    // Inicialização primária
+    _fnc.mapaCorte.initPage();
+    console.log(`
+      mapaCorte invocado com os parâmetros:
+      actionCod: ${actionCod??'nul'},
+      idPROJ: ${idPROJ??'nul'},
+      idMONT: ${idMONT??'nul'},
+      idMONT: ${idMONT??'nul'},
+      iORDER: ${iORDER??'nul'},
+      idPROD: ${idPROD??'nul'},
+    `)
+    if ((actionCod === 1)||(actionCod === 2)){
+      _fnc.mapaCorte.show(actionCod ?? 1, idPROJ ?? 0, idMONT ?? 0, iORDER ?? 0, idPROD ?? 0);
+    }
+    else {
+
+    }
+    // simularLeituraCodigoBarras(1225, 2);
+    window.simularLeituraCodigoBarras = function(id, status) {
+      // console.log(`fl:${fl} - [Simulação Leitor] Bipando item ${id} -> Status: ${status}`);
+      _fnc.mapaCorte.changeStatus(id, status);
+    };
+
+  </script>
+</div>
+<!-- ----------------------------- mapaCorte_div_body.ejs --------------------------------- <<<< -->

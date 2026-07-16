@@ -1,0 +1,27 @@
+<!-- Navbar Right Menu / User Account Menu -->
+<div class="navbar-custom-menu">
+  <ul class="nav navbar-nav">
+    <li class="dropdown user user-menu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+        <img id="user-img1-<%= user.cod_usu %>" src="<%= user.avatar %>" class="user-image" alt="<%= user.nom_usu %>">
+      </a>
+      <ul class="dropdown-menu">
+        <li class="user-header">
+          <img id="user-img2-<%= user.cod_usu %>" src="<%= user.avatar %>" class="img-circle" alt="<%= user.nom_usu %>">
+          <p>
+            <%= user.nom_usu %>
+            <small><%= user.email_usu %></small>
+          </p>
+        </li>
+
+        <li class="user-footer">
+          <div class="row">
+            <div style="display: grid" class="col-4">&nbsp;</div>
+            <div style="display: grid" class="col-4"><a href="/admin/logout" class="btn">Sair</a></div>
+            <div style="display: grid" class="col-4">&nbsp;</div>
+          </div>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>

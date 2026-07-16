@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="/admin/plugins/fontawesome-free/css/all.min.css">
+  <!-- jQuery -->
+  <script src="/admin/plugins/jquery/jquery.js"></script>
+  <!-- Toastr -->
+  <script src="/admin/plugins/toastr/toastr.min.js"></script>
+  <!-- Socket IO messages -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- formio -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.form.io/js/formio.full.min.css">
+  <!-- para o EDITOR -->
+  <script src="/js/_formio/formio.full.min.js"></script>
+
+  <script>
+    'use strict'
+    let userId = parseInt('<%= user.cod_usu %>'),
+            HOST_URL = 'http://<%= process.env.WEB_PREFIX %>',
+            appKEY   = '<%= process.env.APP_TITLE + '.' + process.env.APP_VERSION %>';
+  </script>
+
+  <!--    <script src="./../js/globalvars.js"></script>-->
+  <script src="/js/utils.js"></script>
+  <!--    <script src="./../js/main.js"></script>-->
+</head>
+<body>
+
+<div class="row" style="padding: 10px">
+  <div class="card"><!-- collapsed-card -->
+    <!-- FORM.IO -->
+    <div class="box collapsed-card"><!-- -->
+      <div class="card-header">
+        <div class="row">
+          <div class="col-2">
+            <h3 class="card-title">Form creator</h3>
+          </div>
+          <div class="col-3">
+            <h7><%
+              let linksCaption='';
+              view.links.forEach( link => {
+              if (link){
+                linksCaption+='|'+link.caption+'|'
+              %>
+              <li class="nav-item d-none d-sm-inline-block<%=link.active?' active':''%>"><a href="<%= link.href %>" class="nav-link"><%= link.caption%></a> </li>
+              <%
+              }
+              })
+              %></h7>
+          </div>
+          <div id="cboForms" class="col-2"></div>
+          <div class="col-1">
+            <button id="btnRemoveSchema" class="btn btn-primary" onclick="alert('Criar função para remoção de schema.')">Remover schema</button>
+          </div>
+          <div class="col-1">
+            <label for="idSchema">Id Schema</label>
+            <input id="idSchema" class="form-control" type="text" value="" disabled="true"/>
+          </div>
+          <div class="col-3">
+            <label for="">Json Schema</label>
+            <input id="" class="form-control" type="text" value=""/>
+          </div>
+        </div>
+      </div>
+      <!-- /.card-header -->
+      <div class="card-body p-0">
+        <div class="row">
+          <div class="col-9">
+            <div id="idFormio" class="card-primary">
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="card-secondary">
+              <div class="card-header" style="padding: 0">
+                <label for="txtPurpose">Título</label>
+                <input id="txtPurpose" class="form-control" type="text" value=""/>
+              </div>
+              <div class="card-body" style="padding: 0">
+                <label for="jsonSCHEMA">Schema</label>
+                <div id="jsonSCHEMA"
+                     style="border: 1px; border-radius: 5px; background-color: #babaca; font-size: xx-small; font-style: italic">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- /.row -->
+<!-- Control Sidebar -->
+<aside class="control-sidebar control-sidebar-dark">
+</aside>
+<!-- /.control-sidebar -->
+
+<script type='text/javascript'>
+  $(document).ready(function(){
+    /**/
+    var formio;
+    function showForm(schemaID){
+      fetch(`${HOST_URL}/api/formioSCHEMA_JSON?id=${schemaID}`)
+              .then(response => response.json())
+              .then(json => {
+                let SCHEMA = eval('(' + json[0].sSCHEMA + ')'), EvtNom=0;
+                // console.log(`fl:formio_ejs.ejs[ json[0].sSCHEMA ]::json:`, SCHEMA)
+                formio = new Formio(SCHEMA);
+                formio.loadForm().then(function(form) {
+                  // // Log the form schema.
+                  // console.log(form);
+                  formio
+                          .saveSubmission(
+                                  {data: {firstName: 'Joe', lastName: 'Smith', email: 'joe@example.com'}}
+                          ).then(function(submission) {
+                    // Log the full submission object.
+                    console.log(submission);
+                  });
+                });
+              })
+    }
+
+    var $cboFormIO, flxRename=false,
+            $idSCHEMA        = $('#idSchema'),
+            $jsonSCHEMA      = $('#jsonSCHEMA'),
+            $txtRenameSCHEMA = $('#txtSaveAS'),
+            $txtPurpose      = $('#txtPurpose');
+
+    function editSchema(schemaID){
+      $('#idFormio').empty().append($('<div/>',{ id:'builder' }))
+      fetch(`${HOST_URL}/api/formioSCHEMA_JSON?id=${schemaID}`)
+              .then(response => response.json())
+              .then( json   => {
+                // console.log('editSCHEMA.fetch.then.json:',json||'[BOF]')
+                $idSCHEMA       .val(!json?'SELECIONE':json.id)
+                $txtRenameSCHEMA.val(!json?'SELECIONE':json.name)
+                $txtPurpose     .val(!json?'SELECIONE':json.title)
+                return (!json ? {"display":"form","components":[]} : json.sSCHEMA );
+              })
+              .then( SCHEMA => {
+                // console.log('editSCHEMA.fetch.then.schema:',SCHEMA)
+                let EvtNom=null;
+                Formio
+                        .builder(document.getElementById('builder'), SCHEMA, {})
+                        .then(function(builder){
+                          // builder.on('formLoad',                function(){if (!EvtNom) {EvtNom='formLoad';               saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('focus',                   function(){if (!EvtNom) {EvtNom='focus';                  saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('blur',                    function(){if (!EvtNom) {EvtNom='blur';                   saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('componentChange',         function(){if (!EvtNom) {EvtNom='componentChange'; saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          builder.on('componentError',          function(){if (!EvtNom) {EvtNom='componentError';       alert('componentError');} EvtNom=null});
+                          builder.on('error',                   function(){if (!EvtNom) {EvtNom='error';                alert('error');} EvtNom=null});
+                          // builder.on('formLoad',                function(){if (!EvtNom) {EvtNom='formLoad';                saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('languageChanged',         function(){if (!EvtNom) {EvtNom='languageChanged';         saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('render',                  function(){if (!EvtNom) {EvtNom='render';                  saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('checkValidity',           function(){if (!EvtNom) {EvtNom='checkValidity';           saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('initialized',             function(){if (!EvtNom) {EvtNom='initialized';             saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('submit',                  function(){if (!EvtNom) {EvtNom='submit';                  saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('submitButton',            function(){if (!EvtNom) {EvtNom='submitButton';            saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('nosubmit',                function(){if (!EvtNom) {EvtNom='nosubmit';                saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('updateComponent',         function(){if (!EvtNom) {EvtNom='updateComponent';         saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('submitDone',              function(){if (!EvtNom) {EvtNom='submitDone';              saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('submissionDeleted',       function(){if (!EvtNom) {EvtNom='submissionDeleted';       saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('requestDone',             function(){if (!EvtNom) {EvtNom='requestDone';             saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('nextPage',                function(){if (!EvtNom) {EvtNom='nextPage';                saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('prevPage',                function(){if (!EvtNom) {EvtNom='prevPage';                saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('wizardNavigationClicked', function(){if (!EvtNom) {EvtNom='wizardNavigationClicked'; saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('updateWizardNav',         function(){if (!EvtNom) {EvtNom='updateWizardNav';         saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('restoreDraft',            function(){if (!EvtNom) {EvtNom='restoreDraft';            saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          builder.on('saveDraft',               function(){if (!EvtNom) {EvtNom='saveDraft';            saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          builder.on('saveComponent',           function(){if (!EvtNom) {EvtNom='saveComponent';        saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                          // builder.on('pdfUploaded',             function(){if (!EvtNom) {EvtNom='pdfUploaded';             saveSCHEMA(builder.schema, EvtNom);} EvtNom=null});
+                        })/**/
+                $jsonSCHEMA
+                        .empty()
+                        .append(`[${(new Date().toLocaleString()).replace(',','')}]<br>`+JSON.stringify(SCHEMA));
+              })
+              .catch( err   => {
+                console.log('editSCHEMA.fetch.err:', err)
+              })
+    }
+
+    function saveSCHEMA(objSchema, EvtNom){
+      flxRename = ($cboFormIO.selectedOptions[0].textContent !== $txtPurpose.val());
+      console.log(`saveSCHEMA[ ${(new Date().toLocaleString()).replace(',','')} ][${EvtNom}][flxRename: ${flxRename}]`);
+      if ( !$txtPurpose.val() ){ alert('Descrição do Form!!');return; }
+      if ( !objSchema || $cboFormIO.value<1 ){ alert('No Schema info!!');return; }
+      $jsonSCHEMA.empty().append(`[${(new Date().toLocaleString()).replace(',','')}][${EvtNom}]<br>`+JSON.stringify(objSchema));
+      $.ajax({
+        url     : `${HOST_URL}/api/formioSCHEMA_JSON`,
+        data    : {
+          id     : (!flxRename ? $cboFormIO.value : null),
+          name   : $txtRenameSCHEMA.val(),
+          purpose: $txtPurpose.val(),
+          sSCHEMA: JSON.stringify(objSchema),
+        },
+        type    : 'POST',
+        dataType: 'json'
+      }).done(
+              function( data ) {
+                console.log( 'fl:formio_ejs.ejs.saveSCHEMA retorno final... :',data );
+                if(data.insertId>0) {
+                  fillCboSchemas();
+                  if(flxRename){
+                    $cboFormIO.value = data.insertId
+                    flxRename=false;
+                  }
+                }
+              }
+      ).fail(
+              function( _XMLHttpRequest, textStatus, errorThrown ) {
+                alert( 'ajax.fail: ' + JSON.stringify( textStatus ) );
+              }
+      );
+    }
+
+    function fillCboSchemas(){
+      fetch(`${HOST_URL}/api/formioObjects?arrDT=1?id=`)
+              .then(response  => response.json())
+              .then(async json=> {
+                return _f
+                        .make.Form.controls
+                        .makeSelect('cboFormioForms',json.data,'id','purpose', null )
+              })
+              .then( elSelect => {
+                $('#cboForms')
+                        .empty()
+                        .append($('<label for="cboFormioForms">Schemas</label><br>'))
+                        .append( elSelect );
+                $cboFormIO=document.getElementById('cboFormioForms');
+                $cboFormIO.classList = 'choices__item choices__placeholder choices__item--selectable';//'form-control'
+                $('#cboFormioForms').on('change', ()=>{
+                  $txtPurpose.val("...");
+                  $txtRenameSCHEMA.val("...");
+                  $jsonSCHEMA.empty();
+                  editSchema($cboFormIO.value);
+                })
+              })
+              .catch( err =>{
+                console.log('fillCboSchemas.fetch.err:', err)
+              })
+    }
+
+    fillCboSchemas();
+    $idSCHEMA.val("")
+    $txtPurpose.val("")
+    $txtRenameSCHEMA.val("")
+    //editSchema(-1);
+  });
+</script>
+
+</body>
+</html>
+

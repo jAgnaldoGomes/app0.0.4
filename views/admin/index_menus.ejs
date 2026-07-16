@@ -1,0 +1,59 @@
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <!-- Sidebar Menu -->
+    <nav class="mt-2">
+        <ul id="ulMENUS" class="nav nav-pills nav-sidebar flex-column nav-child-indent nav-compact"
+            data-widget="treeview"
+            role="menu"
+            data-accordion="false">
+        </ul>
+    </nav>
+    <!-- /.sidebar-menu -->
+</div>
+<!-- /.sidebar -->
+
+<script>
+$(function(){
+  'use strict'
+  fetch(`/api/Menus_GET?arrDT=1`)
+    .then(response => response.json())
+    .then(rows => {
+      var li0, a_1, h_1, i_2, p_2, s_2, i_3, ul1, mMNU, t10, flxActive;
+      // console.log(`Menus_GET ==> rows.data:`, rows.data)
+      for(const r in rows.data){
+        if( !(rows.data.hasOwnProperty(r))) continue;
+        if( !(rows.data[r])               ) continue;
+        t10 = (rows.data[r].type === 10);
+        li0 = $('<li/>', {id: `MNU_${rows.data[r].aMnu}`, class: "nav-item"})
+        /**
+         * ARMADILHA: para a classe "active" funcionar corretamente.
+         * depende diretamente do título dos menus passados em view.links.caption
+         * que devem ser exatamente o título do menu no bd...
+         */
+        flxActive = ($('#linksCaption').val()).indexOf('|' + rows.data[r].wMnu + '|') > - 1;
+        if(flxActive){li0.addClass('menu-is-opening').addClass('menu-open');}
+        if( !t10){
+          h_1 = `${(rows.data[r].link?.length) ? rows.data[r].link : '#'}`;
+          a_1 = $('<a/>', {href: `${h_1}`, class: `nav-link${flxActive ? ' active' : ''}`})
+          i_2 = $('<i/>', {class: "nav-icon fas fa-th"})
+          //p_2 = $(`<p>${rows.data[r].aMnu === "205" ? rows.data[r].wMnu : (rows.data[r].tNOM ?? rows.data[r].wMnu)}</p>`)
+          p_2 = $(`<p>${rows.data[r].wMnu}</p>`)
+          li0.append(a_1.append(i_2).append(p_2))
+        }
+        else{
+          a_1 = $('<a/>', {href: `javascript(void)`, class: `nav-link${flxActive ? ' active' : ''}`})
+          i_2 = $('<i/>', {class: "nav-icon fas fa-tachometer-alt"})
+          p_2 = $(`<p>${rows.data[r].wMnu}</p>`)
+          i_3 = $('<i/>', {class: "right fas fa-angle-left"})
+          li0.append(a_1.append(i_2).append(p_2.append(i_3)))
+          // item com subitens
+          ul1 = $('<ul/>', {id: `grMENU_${rows.data[r].aMnu}`, class: "nav nav-treeview"})
+          li0.append(ul1)
+        }
+        mMNU = ((rows.data[r].mMnu === 14) ? 'ulMENUS' : `grMENU_${rows.data[r].mMnu}`)
+        $(`#${mMNU}`).append(li0);
+      }
+    })
+})
+</script>

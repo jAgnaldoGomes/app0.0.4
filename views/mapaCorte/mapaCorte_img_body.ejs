@@ -1,0 +1,351 @@
+<body>
+
+<!-- Tabela mestre que controla as repetições nativas de impressão -->
+<table style="width: 100%;">
+  <thead>
+  <tr>
+    <td>
+      <!-- Conteúdo do Cabeçalho Fixo Repetitivo -->
+      <div class="header-print">
+        <!-- TODO: Substitua pelo caminho real ou Base64 da sua logo -->
+        <img src="/admin/dist/img/DesignVidros.png" alt="Logo Empresa" class="header-logo">
+        <div style="text-align: center;">
+          <strong style="font-size: 14px;">Mapas de Corte</strong><br>
+          <!--          <span style="font-size: 10px; color:#666;">Controle de Produção Interna</span>-->
+        </div>
+      </div>
+      <!-- Abre o espaço físico no topo para o cabeçalho não cobrir os dados -->
+      <div class="header-space">&nbsp;</div>
+    </td>
+  </tr>
+  </thead>
+
+  <tbody>
+  <tr>
+    <td>
+      <div id="otmzInfo"></div>
+    </td>
+  </tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr>
+    <td>
+      <div id="tblResum" class="tblStyle tResum"></div>
+      <p class="quebra-pagina">&nbsp;</p>
+    </td>
+  </tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr>
+    <td>
+      <div id="wrapper"></div>
+    </td>
+  </tr>
+  </tbody>
+
+  <tfoot>
+  <tr><td>&nbsp;</td></tr>
+  <tr>
+    <td>
+      <div id="fullItems"></div>
+    </td>
+  </tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr>
+    <td>
+      <!-- Abre espaço físico no rodapé -->
+      <div class="footer-space">&nbsp;</div>
+      <!-- Rodapé Corporativo Fixo -->
+      <div class="footer-print">
+        <span>Rodapé para o relatório de mapas de corte.</span>
+        <strong>Nome da empresa</strong>
+      </div>
+      <div id="footer-date" class="footer-date">&nbsp;</div>
+    </td>
+  </tr>
+  </tfoot>
+</table>
+
+<script type="text/javascript">
+  function getLocaleHHMMSSmilis(){
+    return new Date().toLocaleString().split(',')[0] +' '+ new Date(new Date().getTime()-((3600000*3))).toISOString().split('T')[1].replace('Z','')
+  }
+
+  let
+          hrStart   = getLocaleHHMMSSmilis(),
+          actionCod = '<%= params?.actionCod ?? 2 %>',
+          idPROJ    = '<%= params?.idPROJ    ?? 0 %>',
+          idPROD    = '<%= params?.idPROD    ?? 0 %>',
+          idMONT    = '<%= params?.idMONT    ?? 0 %>';
+
+  const wrapper = document.getElementById('canvas-wrapper');
+  const scale = 0.2; // Escala para visualização (20% do tamanho real)
+
+  async function draw(actionCod, idPROJ, idPROD, idMONT) {
+    let otmzRes = {};
+    console.log(`Acionado o arquivo mapaCorte_img_body.ejs...${actionCod}/${idPROJ}/${idMONT}/${idPROD}`)
+    otmzRes = await
+            fetch(`${HOST_URL}/api/packerOtmz/${actionCod}/${idPROJ}/${idMONT}/${idPROD}`)
+                    .then(async data => data.json())
+                    .then(async otmzRes => {
+                      return otmzRes;
+                    })
+                    .catch( err         => {
+                      console.log('Fetch FAIL:', err)
+                      return false
+                    })
+
+    if ( otmzRes.success ) {
+
+      // console.log(`mapaCorte_img... dados para criação das montagens:`, otmzRes)
+      // Preenche a data do rodapé fixo antes de rodar o script
+      document.getElementById("footer-date").innerText = new Date().toLocaleDateString('pt-BR');
+
+      // Seu código original de resumo
+      document.getElementById("otmzInfo").innerHTML = `
+  <div style="padding: 10px">
+    <table class="tblStyle">
+      <tr>
+        <td><strong>Processo:</strong> ${otmzRes.message}</td>
+        <td><strong>Qtd Mapas:</strong> ${otmzRes.mapas.length}</td>
+      </tr>
+      <tr>
+        <td><strong>m2 Chapas:</strong> ${(otmzRes.info.m2Chapas/1000000).toFixed(2)} m²</td>
+        <td><strong>Qtd Itens:</strong> ${(otmzRes.info.itnTOT??0)}</td>
+      </tr>
+      <tr>
+        <td><strong>m2 Itens:</strong> ${(otmzRes.info.m2Cortes/1000000).toFixed(2)} m²</td>
+        <td><strong>% Aproveitamento:</strong> ${(otmzRes.info.aprov??0).toFixed(2)}%</td>
+      </tr>
+      <tr>
+        <td><strong>Início:</strong> ${hrStart}</td>
+        <td><strong>Fim:</strong> ${getLocaleHHMMSSmilis()}</td>
+      </tr></table>
+  </div>`;
+
+      let tResum = `<div style="padding: 10px"><table class="tblStyle">`
+      otmzRes.info.mat.forEach( m => {
+        tResum += `<tr><td colspan="2"><strong>Material: ${m}</strong></td></tr>`
+      } )
+      otmzRes.info.chp.forEach( c => {
+        tResum += `<tr><td colspan="2"><strong>Chapa: ${c[0]} x ${c[1]}, Qtd: ${c[2]??'Livre'}</strong></td></tr>`
+      } )
+      tResum += `<tr><td colspan="2">&nbsp;</td></tr></table></div>`
+      document.getElementById("tblResum").innerHTML = tResum
+
+      let $tBody = '', lnItem = '';
+      const wrapper = document.getElementById("wrapper"); // Certifique-se de que este elemento existe dentro do tbody mestre
+
+      otmzRes.mapas.forEach((bin, idx) => {
+        // --- Criação do canvas ---
+        const canvas = document.createElement('canvas');
+        canvas.width = (bin.maxWidth) * scale;
+        canvas.height = (bin.maxHeight) * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#babaca';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+        // --- Criação das informações da montagem ---
+        let container = document.createElement('div');
+        container.className = 'ctnStyle';
+
+        // CORREÇÃO AQUI: Uso correto de classList no JS nativo para injetar a quebra estilosa
+        if (idx > 0) {
+          container.classList.add("quebra-pagina");
+        }
+
+        container.innerHTML = `<hr>
+    <table class="tblStyle">
+      <thead>
+        <tr style="background: #858585;">
+          <th style="padding: 5px;">Montagem</th>
+          <th style="padding: 5px;">Chapa</th>
+          <th style="padding: 5px;">Aproveitamento</th>
+          <th style="padding: 5px;">M2 Chapa</th>
+          <th style="padding: 5px;">M2 Itens</th>
+          <th style="padding: 5px;">Quantidade</th>
+          <th style="padding: 5px;">maxWidth</th>
+          <th style="padding: 5px;">maxHeight</th>
+        </tr>
+      </thead>
+      </tbody>
+        <tr style="background-color: #babaca; text-align: center">
+          <td>${(bin.index + 1).toString().padStart(3, '0')}</td>
+          <td>${(bin.Chapa)}</td>
+          <td>${(bin.p_aprov * 100).toFixed(2)} %</td>
+          <td>${(bin.m2Chapa / 1000000).toFixed(2)} m²</td>
+          <td>${(bin.m2Items / 1000000).toFixed(2)} m²</td>
+          <td>${(bin.Qtd)}</td>
+          <td>${(bin.maxWidth)}</td>
+          <td>${(bin.maxHeight)}</td>
+        </tr>
+      </tbody>
+    </table><br>
+`;
+
+        // --- Criação da tabela de itens ---
+        let tableHtml = `
+    <table class="tblStyle">
+      <thead>
+        <tr style="background: #858585;">
+          <th style="padding: 5px;">Montagem</th>
+          <th style="padding: 5px;">Qtd</th>
+          <th style="padding: 5px;">Ordem</th>
+          <th style="padding: 5px;">Dimensões</th>
+          <th style="padding: 5px;">Descrição</th>
+          <th style="padding: 5px;">Observação</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+        bin.rects.forEach((rect, idx) => {
+          let
+                  w = (rect.rot ? rect.height : rect.width),
+                  h = (rect.rot ? rect.width : rect.height),
+                  x = rect.x,
+                  y = rect.y;
+
+          // Desenha no Canvas
+          ctx.fillStyle = (rect.iORD) < nmColors.length ? grColors[nmColors[rect.iORD]] : "#987654";
+          ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+          ctx.fillStyle = 'white';
+          ctx.font = '10px Arial';
+          ctx.fillText(`Item: ${rect.iORD}, ${w} x ${h} x ${rect.data.qtd}`, (rect.x * scale) + 5, (rect.y * scale) + 15);
+          ctx.fillText(`Dsc: ${rect.data.dsc}`, (rect.x * scale) + 5, (rect.y * scale) + 25);
+
+          if (rect.data.obs ?? '') {
+            ctx.fillText(`${rect.data.obs}`, (x * scale) + 5, (rect.y * scale) + 35);
+          }
+          else {
+            ctx.fillText(`x: ${x}, y: ${y}, Rot: ${rect.rot}`, (x * scale) + 5, (rect.y * scale) + 35);
+          }
+
+          // Adiciona linha na tabela de Itens
+          lnItem = `
+      <tr style="background:${(idx % 2) === 0 ? '#cdcdcd' : '#a4a4a4'}">
+        <td style="padding: 5px;">${bin.index+1}</td>
+        <td style="padding: 5px;">${bin.Qtd}</td>
+        <td style="padding: 5px;">${rect.iORD}</td>
+        <td style="padding: 5px;">${w} x ${h}</td>
+        <td style="padding: 5px;">${rect.data.dsc}</td>
+        <td style="padding: 5px;">${rect.data.obs??''}</td>
+      </tr>`;
+          tableHtml += lnItem;
+          $tBody += lnItem;
+        });
+        bin.rects.forEach( rect       => {
+          let w = (rect.rot ? rect.height : rect.width),
+                  h = (rect.rot ? rect.width : rect.height),
+                  x = rect.x,
+                  y = rect.y;
+          ctx.strokeStyle = 'black';
+          ctx.lineWidth = 1;
+          ctx.strokeRect((x) * scale, (y) * scale, w * scale, h * scale);
+        })
+
+        bin.freeRects.forEach((rect, idx) => {
+          let w = rect.rot ? rect._height : rect._width;
+          let h = rect.rot ? rect._width : rect._height;
+          // ctx.fillStyle = '#1f001f';
+          // ctx.fillRect(rect._x * scale, rect._y * scale, w * scale, h * scale);
+          ctx.strokeStyle = 'black';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(rect._x * scale, rect._y * scale, w * scale, h * scale);
+          // ctx.fillStyle = 'white';
+          // ctx.font = '10px Arial';
+          // ctx.fillText(`[${idx}] x:${rect._x}, y:${rect._y}, w:${rect._width}, h:${rect._height}`, ((rect._x) * scale) + 5, ((rect._y) * scale) + 15);
+        });
+
+        ctx.strokeStyle = 'red';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, bin.width * scale, bin.height * scale);
+
+        tableHtml += `</tbody></table><hr><br>`;
+
+        // Adiciona os elementos ao container
+        container.appendChild(canvas);
+
+        const tblItensWrapper = document.createElement('div');
+        tblItensWrapper.className = 'tblStyle';
+        tblItensWrapper.innerHTML = tableHtml;
+        container.appendChild(tblItensWrapper);
+
+        wrapper.appendChild(container);
+      });
+
+      const tFullItens = document.createElement('div');
+      tFullItens.className = 'tblStyle';
+      tFullItens.innerHTML = `
+    <table class="tblStyle">
+      <thead>
+        <tr style="background: #858585;">
+          <th style="padding: 5px;">Montagem</th>
+          <th style="padding: 5px;">Qtd</th>
+          <th style="padding: 5px;">Ordem</th>
+          <th style="padding: 5px;">Dimensões</th>
+          <th style="padding: 5px;">Descrição</th>
+          <th style="padding: 5px;">Observação</th>
+        </tr>
+      </thead>
+      <tbody>`+$tBody+`</tbody></table><hr><br>`;
+      document
+              .getElementById("fullItems")
+              .appendChild( tFullItens )
+
+    }
+    else                   {
+      console.log(`erro ao obter otmzRes:`, otmzRes)
+    }
+
+  }
+
+  // <editor-fold defaultstate="collapsed" desc="... exportaPDF___NÃOFUNCIONA"> //GEN-BEGIN:exportaPDF___NÃOFUNCIONA
+  /*
+   async function downloadPDF() {
+   const { jsPDF } = window.jspdf;
+   const pdf = new jsPDF({
+   orientation: 'landscape',
+   unit: 'px',
+   format: [3600 * scale, 2400 * scale]
+   });
+
+   const canvases = document.querySelectorAll('canvas');
+   canvases.forEach((canvas, index) => {
+   const imgData = canvas.toDataURL('image/png');
+   if (index > 0) pdf.addPage();
+   pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+   });
+
+   pdf.save("plano_de_corte.pdf");
+   }
+
+   document.getElementById('btnExportarPDF').addEventListener('click', () => {
+   // Elemento mestre que envelopa todo o relatório (a tabela global que criamos)
+   // Se você colocou um ID na tabela mestre, mude o seletor abaixo para esse ID.
+   const elementoRelatorio = document.querySelector('table');
+
+   // Configurações do PDF
+   const opcoes = {
+   margin      : [15,15,15,15], // Margens: topo, esquerda, inferior, direita (em mm)
+   filename    : `Relatorio_Otimizacao_${new Date().toISOString().slice(0,10)}.pdf`,
+   image       : { type: 'jpeg', quality: 0.98 },
+   html2canvas : {
+   scale     : 2, // Aumenta a qualidade de renderização dos textos e do Canvas
+   useCORS   : true // Permite carregar a logo se ela estiver em um servidor externo
+   },
+   jsPDF       : { unit: 'mm', format: 'a4', orientation: 'portrait' },
+   // Configura as quebras de página com base nas classes CSS existentes
+   pagebreak   : { mode: ['css', 'legacy'], before: '.quebra-pagina', avoid: ['.tblStyle tr', '.ctnStyle'] }
+   };
+
+   // Executa a conversão e o download do arquivo
+   html2pdf().set(opcoes).from(elementoRelatorio).save();
+   });
+   */
+  // </editor-fold>//GEN-END:exportaPDF___NÃOFUNCIONA
+
+  draw(actionCod, idPROJ??0, idPROD??0, idMONT??0);
+
+</script>
+
+</body>

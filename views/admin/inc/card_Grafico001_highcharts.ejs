@@ -1,0 +1,3637 @@
+<div class="row">
+    <div class="col-md-12">
+        <div class="card collapsed-card"><!-- collapsed-card">-->
+
+            <div class="card-header">
+                <h5 class="card-title">Fluxo financeiro</h5>
+                <div class="card-tools">
+                </div>
+                <div class="card-tools">
+                    <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-tool dropdown-toggle" data-toggle="dropdown">
+                            <i class="fas fa-wrench"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right" role="menu">
+                            <a href="#" class="dropdown-item">Action</a>
+                            <a href="#" class="dropdown-item">Another action</a>
+                            <a href="#" class="dropdown-item">Something else here</a>
+                            <a class="dropdown-divider"></a>
+                            <a href="#" class="dropdown-item">Separated link</a>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-tool" data-card-widget="remove">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="row" style="height: 24px">
+                    <div class="col-md-12">
+                        <form action="#">
+                            <div class="col-md-12">
+                                <div class="row" style="height: 24px">
+                                    <div class="form-group" style="height: 30px; width: 150px; float: left">
+                                        <div class="input-group">
+                                            <div class="input-group-addon">
+                                                <i class="fa fa-calendar"></i>
+                                            </div>
+                                            <input id="start" type="date" name="start" class="form-control"
+                                                   value="<%= new Date().toISOString().split('T')[0] %>">
+                                        </div>
+                                    </div>
+                                    &nbsp;
+                                    <div class="form-group" style="height: 30px; width: 150px; float: left">
+                                        <div class="input-group">
+                                            &nbsp;<div class="input-group-addon">até</div>&nbsp;
+                                            <input id="end" type="date" name="end" class="form-control"
+                                                   value="<%= new Date(new Date().getTime()+(90 * (3600000*24))-(3600000*3)).toISOString().split('T')[0] %>">
+                                        </div>
+                                    </div>
+                                    &nbsp;
+                                    <div class="form-group" style="height: 30px; width: 150px; float: left">
+                                        <div class="input-group">
+                                            &nbsp;<div class="input-group-addon">Valor até:</div>&nbsp;
+                                            <input id="maxVal" type="text" name="maxVal" class="form-control" value="0">
+                                        </div>
+                                    </div>
+                                    <div class="form-group" style="height: 50px; float: left; margin-left: 7px;">
+                                        <button type="submit" class="btn btn-default">OK</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <!-- Gráfico HighCharts -->
+                        <div id="container" style="padding: 5px; width: auto; height: auto; align-content: center"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <div class="row">
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block border-right">
+                            <!--                    <span class="description-percentage text-success"><i class="fas fa-caret-up"></i>17%</span>-->
+                            <h5 id="top6Vr1" class="description-header">0</h5>
+                            <span id="top6Ds1" class="description-text">---</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block border-right">
+                            <!--                    <span class="description-percentage text-warning"><i class="fas fa-caret-left"></i>0%</span>-->
+                            <h5 id="top6Vr2" class="description-header">0</h5>
+                            <span id="top6Ds2" class="description-text">---</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block border-right">
+                            <!--                    <span class="description-percentage text-success"><i class="fas fa-caret-up"></i>20%</span>-->
+                            <h5 id="top6Vr3" class="description-header">0</h5>
+                            <span id="top6Ds3" class="description-text">---</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block border-right">
+                            <!--                    <span class="description-percentage text-danger"><i class="fas fa-caret-down"></i>18%</span>-->
+                            <h5 id="top6Vr4" class="description-header">0</h5>
+                            <span id="top6Ds4" class="description-text">---</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block border-right">
+                            <!--                    <span class="description-percentage text-success"><i class="fas fa-caret-up"></i>20%</span>-->
+                            <h5 id="top6Vr5" class="description-header">0</h5>
+                            <span id="top6Ds5" class="description-text">---</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-2 col-4">
+                        <div class="description-block">
+                            <!--                    <span class="description-percentage text-danger"><i class="fas fa-caret-down"></i>18%</span>-->
+                            <h5 id="top6Vr6" class="description-header">0</h5>
+                            <span id="top6Ds6" class="description-text">---</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+<!-- /.row -->
+
+<script src="../js/HighCharts-11.1.0/code/highcharts.js"></script>
+<script src="../js/HighCharts-11.1.0/code/modules/series-label.js"></script>
+<script src="../js/HighCharts-11.1.0/code/modules/exporting.js"></script>
+<script src="../js/HighCharts-11.1.0/code/modules/export-data.js"></script>
+<!--<script src="../js/HighCharts-11.1.0/code/modules/accessibility.js"></script>-->
+
+<script >
+  $(document).ready(function(){
+    // Load Highcharts
+    var //Highcharts = require('highcharts'),
+      fl = 'card_Grafico001_highcharts.ejs';
+
+    /**
+     * substituindo o CHART pelo HIGHCHART, já que ele tem várias opções interessantes, como drilldown
+     *
+     */
+    Highcharts.setOptions({
+      chart      : {
+        animation         : true,
+        scrollablePlotArea: {minWidth: 700,},
+        type              : "spline",
+      },
+      credits    : {enabled: false},
+      data       : [],
+      legend     : {
+        align        : "center",
+        borderWidth  : 0,
+        events       : {
+          itemClick: function(){console.log('Highcharts.setOptions...legend.events.itemClick')},
+        },
+        itemWidth    : 150,
+        verticalAlign: "top",
+      },
+      plotOptions: {
+        series: {
+          cursor: "pointer",
+          events: {
+            click: function(){console.log('Highcharts.setOptions...plotoptions.events.click');},
+            hide : function(){updateVisible(this.name, this.visible);},
+            show : function(){updateVisible(this.name, this.visible);},
+          },
+        }, // spline: {lineWidth: 4, marker: {enabled: true,}, pointInterval: (7*24*3600000), pointStart: Date.UTC(2024, 9,
+           // 1, 0, 0, 0),},
+      },
+      series     : [],
+      title      : {
+        align        : "center",
+        floating     : false,
+        margin       : 15,
+        style        : {
+          color     : "#333333",
+          fontWeight: "bold",
+        },
+        text         : "Despesas diárias - Grupo Design",
+        useHTML      : false,
+        verticalAlign: "top",
+        widthAdjust  : - 44,
+        x            : 0, // y            : number,
+      },
+      tooltip    : {
+        crosshairs  : true,
+        enabled     : true,
+        headerFormat: "<h5>{point.x:%d/%m/%Y}</h5><br>",
+        shared      : true,
+      },
+      lang       : {
+        accessibility         : {
+          announceNewData      : {
+            newDataAnnounce          : "Updated data for chart {chartTitle}",
+            newPointAnnounceMultiple : "New data point in chart {chartTitle}: {pointDesc}",
+            newPointAnnounceSingle   : "New data point: {pointDesc}",
+            newSeriesAnnounceMultiple: "New data series in chart {chartTitle}: {seriesDesc}",
+            newSeriesAnnounceSingle  : "New data series: {seriesDesc}",
+          },
+          axis                 : {
+            rangeCategories         : "Data range: {numCategories} categories.",
+            rangeFromTo             : "Data ranges from {rangeFrom} to {rangeTo}.",
+            timeRangeDays           : "Data range: {range} days.",
+            timeRangeHours          : "Data range: {range} hours.",
+            timeRangeMinutes        : "Data range: {range} minutes.",
+            timeRangeSeconds        : "Data range: {range} seconds.",
+            xAxisDescriptionPlural  : "The chart has {numAxes} X axes displaying {#each names}{#unless @first},{/unless}{#if @last} and{/if} {this}{/each}.",
+            xAxisDescriptionSingular: "The chart has 1 X axis displaying {names[0]}. {ranges[0]}",
+            yAxisDescriptionPlural  : "The chart has {numAxes} Y axes displaying {#each names}{#unless @first},{/unless}{#if @last} and{/if} {this}{/each}.",
+            yAxisDescriptionSingular: "The chart has 1 Y axis displaying {names[0]}. {ranges[0]}",
+          },
+          chartContainerLabel  : "{title}. Highcharts interactive chart.",
+          chartTypes           : {
+            barMultiple       : "Bar chart with {numSeries} data series.",
+            barSingle         : "Bar chart with {numPoints} {#eq numPoints 1}bar{else}bars{/eq}.",
+            boxplotMultiple   : "Boxplot with {numSeries} data series.",
+            boxplotSingle     : "Boxplot with {numPoints} {#eq numPoints 1}box{else}boxes{/eq}.",
+            bubbleMultiple    : "Bubble chart with {numSeries} data series.",
+            bubbleSingle      : "Bubble chart with {numPoints} {#eq numPoints 1}bubbles{else}bubble{/eq}.",
+            columnMultiple    : "Bar chart with {numSeries} data series.",
+            columnSingle      : "Bar chart with {numPoints} {#eq numPoints 1}bar{else}bars{/eq}.",
+            combinationChart  : "Combination chart with {numSeries} data series.",
+            defaultMultiple   : "Chart with {numSeries} data series.",
+            defaultSingle     : "Chart with {numPoints} data {#eq numPoints 1}point{else}points{/eq}.",
+            emptyChart        : "Empty chart",
+            lineMultiple      : "Line chart with {numSeries} lines.",
+            lineSingle        : "Line chart with {numPoints} data {#eq numPoints 1}point{else}points{/eq}.",
+            mapTypeDescription: "Map of {mapTitle} with {numSeries} data series.",
+            pieMultiple       : "Pie chart with {numSeries} pies.",
+            pieSingle         : "Pie chart with {numPoints} {#eq numPoints 1}slice{else}slices{/eq}.",
+            scatterMultiple   : "Scatter chart with {numSeries} data series.",
+            scatterSingle     : "Scatter chart with {numPoints} {#eq numPoints 1}point{else}points{/eq}.",
+            splineMultiple    : "Line chart with {numSeries} lines.",
+            splineSingle      : "Line chart with {numPoints} data {#eq numPoints 1}point{else}points{/eq}.",
+            unknownMap        : "Map of unspecified region with {numSeries} data series."
+          },
+          credits              : "Chart credits: {creditsStr}",
+          defaultChartTitle    : "Chart",
+          drillUpButton        : "{buttonText}",
+          exporting            : {
+            chartMenuLabel : "Chart menu",
+            menuButtonLabel: "View chart menu, {chartTitle}",
+          },
+          graphicContainerLabel: "",
+          legend               : {
+            legendItem        : "Exibir {itemName}",
+            legendLabel       : "Legenda do gráfico: {legendTitle}",
+            legendLabelNoTitle: "Toggle series visibility, {chartTitle}",
+          },
+          resetZoomButton      : "resetZoomButton",
+          series               : {
+            description                : "{description}",
+            nullPointValue             : "Nenhum valor",
+            pointAnnotationsDescription: "{#each annotations}Annotation: {this}{/each}",
+            summary                    : {
+              bar               : "{series.name}, bar series {seriesNumber} of {chart.series.length} with {series.points.length} {#eq series.points.length 1}bar{else}bars{/eq}.",
+              column            : "{series.name}, bar series {seriesNumber} of {chart.series.length} with {series.points.length} {#eq series.points.length 1}bar{else}bars{/eq}.",
+              columnCombination : "{series.name}, series {seriesNumber} of {chart.series.length}. Bar series with {series.points.length} {#eq series.points.length 1}bar{else}bars{/eq}.",
+              default           : "{series.name}, series {seriesNumber} of {chart.series.length} with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+              defaultCombination: "{series.name}, series {seriesNumber} of {chart.series.length} with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+              line              : "{series.name}, line {seriesNumber} of {chart.series.length} with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+              lineCombination   : "{series.name}, series {seriesNumber} of {chart.series.length}. Line with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+              pie               : "{series.name}, pie {seriesNumber} of {chart.series.length} with {series.points.length} {#eq series.points.length 1}slice{else}slices{/eq}.",
+              pieCombination    : "{series.name}, series {seriesNumber} of {chart.series.length}. Pie with {series.points.length} {#eq series.points.length 1}slice{else}slices{/eq}.",
+              scatter           : "{series.name}, scatter plot {seriesNumber} of {chart.series.length} with {series.points.length} {#eq series.points.length 1}point{else}points{/eq}.",
+              scatterCombination: "{series.name}, series {seriesNumber} of {chart.series.length}, scatter plot with {series.points.length} {#eq series.points.length 1}point{else}points{/eq}.",
+              spline            : "{series.name}, line {seriesNumber} of {chart.series.length} with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+              splineCombination : "{series.name}, series {seriesNumber} of {chart.series.length}. Line with {series.points.length} data {#eq series.points.length 1}point{else}points{/eq}.",
+            },
+            xAxisDescription           : "X axis, {name}",
+            yAxisDescription           : "Y axis, {name}",
+          },
+          table                : {
+            tableSummary             : "Table representation of chart.",
+            viewAsDataTableButtonText: "Exibir tabela de dados, {chartTitle}",
+          },
+          thousandsSep         : ",",
+          zoom                 : {
+            mapZoomIn      : "Zoom chart",
+            mapZoomOut     : "Zoom out chart",
+            resetZoomButton: "Reset zoom",
+          },
+        },
+        contextButtonTitle    : "Chart context menu",
+        decimalPoint          : ".",
+        downloadCSV           : "Download CSV",
+        downloadJPEG          : "Download JPEG image",
+        downloadMIDI          : "Download MIDI",
+        downloadPDF           : "Download PDF document",
+        downloadPNG           : "Download PNG image",
+        downloadSVG           : "Download SVG vector image",
+        downloadXLS           : "Download XLS",
+        drillUpText           : "drillUpText",
+        exitFullscreen        : "Sair da Tela Cheia",
+        exportData            : {
+          annotationHeader      : "Anotações",
+          categoryDatetimeHeader: "Data Hora",
+          categoryHeader        : "Categoria",
+        },
+        annotationHeader      : "Anotações",
+        categoryDatetimeHeader: "Data Hora",
+        categoryHeader        : "Categoria",
+        exportInProgress      : "Exportando...",
+        hideData              : "Ocultar tabela de dados",
+        invalidDate           : "Data inválida",
+        loading               : "Carregando...",
+        mainBreadcrumb        : "Principal",
+        months                : ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+                                 "Setembro", "Outubro", "Novembro", "Dezembro"],
+        noData                : "No data to display",
+        numericSymbolMagnitude: 1000,
+        numericSymbols        : ["k", "M", "G", "T", "P", "E"],
+        printChart            : "Imprimir gráfico",
+        shortMonths           : ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+        shortWeekdays         : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"],
+        thousandsSep          : "\u0020",
+        viewData              : "Exibir tabela de dados",
+        viewFullscreen        : "Exibir em Tela Cheia",
+        weekdays              : ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"],
+      },
+      xAxis      : [{
+        categories   : [],
+        gridLineWidth: 1,
+        labels       : {
+          align : "left",
+          format: "{value:%d/%m/%Y}",
+          x     : - 20,
+          y     : 20,
+        },
+        tickInterval : 7 * (24 * 60 * 60 * 1000),
+        tickLength   : 10,
+        tickWidth    : 5,
+      }],
+      yAxis      : [{// left y axis
+        labels: {
+          align: "right",
+          x    : - 3,
+          y    : 16,
+        },
+        title : {
+          align  : "middle",
+          enabled: true,
+          style  : {
+            color   : "#666666",
+            fontSize: "0.8em",
+          },
+          text   : "Vr. Apurado",
+        },
+      }, {// right y axis
+        gridLineWidth: 0,
+        labels       : {
+          align: "right",
+          x    : - 3,
+          y    : 16,
+        },
+        linkedTo     : 0,
+        opposite     : true,
+        title        : {
+          align  : "middle",
+          enabled: true,
+          style  : {
+            color   : "#666666",
+            fontSize: "0.8em",
+          },
+          text   : "Vr. Apurado",
+        },
+      }],
+
+    });
+
+    // Load the exporting module, and initialize it.
+    //require('highcharts/modules/exporting')(Highcharts);
+
+    // Generate the chart
+    var __chart = Highcharts.chart('container', {
+      // <editor-fold defaultstate="collapsed" desc="... highcharts_definition"> //GEN-BEGIN:highcharts_definition
+      // options - see https://api.highcharts.com/highcharts
+        /*accessibility: {
+         announceNewData: {
+         announcementFormatter:undefined,
+         enabled:false,
+         interruptUser:false,
+         minAnnounceInterval:5000,
+         },
+         customComponents:undefined,
+         description:undefined,
+         enabled:true,
+         highContrastMode:"auto",
+         highContrastTheme:undefined,
+         keyboardNavigation: {
+         enabled:true,
+         focusBorder: {
+         enabled:true,
+         hideBrowserFocusOutline:true,
+         margin:2,
+         style: {
+         borderRadius:3,
+         color:"#334eff",
+         lineWidth:2,
+         },
+         },
+         order:undefined,
+         seriesNavigation: {...},
+         wrapAround:true,
+         },
+         landmarkVerbosity:"all",
+         linkedDescription:"*[data-highcharts-chart=\"{index}\"] + .highcharts-description",
+         point: {
+         dateFormat:undefined,
+         dateFormatter:undefined,
+         describeNull:true,
+         descriptionFormat:undefined,
+         descriptionFormatter:undefined,
+         valueDecimals:undefined,
+         valueDescriptionFormat:"{xDescription}{separator}{value}.",
+         valuePrefix:undefined,
+         valueSuffix:undefined,
+         },
+         screenReaderSection: {
+         afterChartFormat:"{endOfChartMarker}",
+         afterChartFormatter:undefined,
+         axisRangeDateFormat:"%Y-%m-%d %H:%M:%S",
+         beforeChartFormat:"<{headingTagName}>{chartTitle}</{headingTagName}><div>{typeDescription}</div><div>{chartSubtitle}</div><div>{chartLongdesc}</div><div>{playAsSoundButton}</div><div>{viewTableButton}</div><div>{xAxisDescription}</div><div>{yAxisDescription}</div><div>{annotationsTitle}{annotationsList}</div>",
+         beforeChartFormatter:undefined,
+         onPlayAsSoundClick:undefined,
+         onViewDataTableClick:undefined,
+         },
+         series: {
+         describeSingleSeries:false,
+         descriptionFormat:"{seriesDescription}{authorDescription}{axisDescription}",
+         descriptionFormatter:undefined,
+         pointDescriptionEnabledThreshold:200,
+         },
+         typeDescription:undefined,
+         },*/
+        /*annotations:[
+         {
+         animation: {
+         defer:undefined
+         },
+         controlPointOptions: {
+         events:undefined,
+         height:10,
+         positioner:undefined,
+         style: {
+         cursor:"pointer",
+         fill:"#ffffff",
+         stroke:"#000000",
+         "stroke-width":2,
+         },
+         symbol:"circle",
+         visible:false,
+         width:10,
+         },
+         crop:true,
+         draggable:xy,
+         events: {
+         add:undefined,
+         afterUpdate:undefined,
+         click:undefined,
+         drag:undefined,
+         remove:undefined,
+         },
+         id:undefined,
+         labelOptions: {
+         accessibility: {
+         description:undefined
+         },
+         align:center,
+         allowOverlap:false,
+         backgroundColor:"rgba(0, 0, 0, 0.75)",
+         borderColor:"#000000",
+         borderRadius:3,
+         borderWidth:1,
+         className:"highcharts-no-tooltip",
+         crop:false,
+         distance:undefined,
+         format:undefined,
+         formatter:function () { return defined(this.y) ? this.y : 'Annotation label'; },
+         includeInDataExport:true,
+         overflow:"justify",
+         padding:5,
+         shadow:false,
+         shape:"callout",
+         style:undefined,
+         text:undefined,
+         useHTML:false,
+         verticalAlign:bottom,
+         x:0,
+         y:-16,
+         },
+         labels: [{
+         accessibility: {description:undefined},
+         align:center,
+         allowOverlap:false,
+         backgroundColor:"rgba(0, 0, 0, 0.75)",
+         borderColor:"#000000",
+         borderRadius:3,
+         borderWidth:1,
+         className:"highcharts-no-tooltip",
+         crop:false,
+         distance:undefined,
+         format:undefined,
+         formatter:function () { return defined(this.y) ? this.y : 'Annotation label'; },
+         includeInDataExport:true,
+         overflow:"justify",
+         padding:5,
+         point:undefined,
+         shadow:false,
+         shape:"callout",
+         style:undefined,
+         text:undefined,
+         useHTML:false,
+         verticalAlign:bottom,
+         x:0,
+         y:-16,
+         }],
+         shapeOptions: {
+         dashStyle:undefined,
+         fill:"rgba(0, 0, 0, 0.75)",
+         height:undefined,
+         r:0,
+         ry:undefined,
+         snap:2,
+         src:undefined,
+         stroke:"rgba(0, 0, 0, 0.75)",
+         strokeWidth:1,
+         type:"rect",
+         width:undefined,
+         xAxis:undefined,
+         yAxis:undefined,
+         },
+         shapes: [{
+         dashStyle:undefined,
+         fill:"rgba(0, 0, 0, 0.75)",
+         height:undefined,
+         markerEnd:undefined,
+         markerStart:undefined,
+         point:undefined,
+         points:undefined,
+         r:0,
+         ry:undefined,
+         snap:2,
+         src:undefined,
+         stroke:"rgba(0, 0, 0, 0.75)",
+         strokeWidth:1,
+         type:"rect",
+         width:undefined,
+         xAxis:undefined,
+         yAxis:undefined,
+         }],
+         visible:true,
+         zIndex:6,
+         }],*/
+        /* boost:{} // relacionado a SVG */
+        /*
+         caption    : {
+         align        : "left",
+         floating     : false,
+         margin       : 15,
+         style        : {
+         color   : "#666666",
+         fontSize: "0.8em",
+         },
+         text         : "Graph caption",
+         useHTML      : false,
+         verticalAlign: "bottom",
+         x            : 0,
+         y            : undefined,
+         },
+         */
+        /*
+         chart: {
+         // alignThresholds    : false,
+         // alignTicks         : true,
+         // allowMutatingData  : true,
+         // animation          : true,
+         // axisLayoutRuns     : 2,
+         // backgroundColor    : "#ffffff",
+         // borderColor        : "#334eff",
+         // borderRadius       : 0,
+         // borderWidth        : 0,
+         // className          : undefined,
+         // colorCount         : 10,
+         // displayErrors      : true,
+         // events             : {
+         //   addSeries      : undefined,
+         //   afterPrint     : undefined,
+         //   beforePrint    : undefined,
+         //   click          : undefined,
+         //   drilldown      : undefined,
+         //   drillup        : undefined,
+         //   drillupall     : undefined,
+         //   exportData     : undefined,
+         //   fullscreenClose: undefined,
+         //   fullscreenOpen : undefined,
+         //   load           : undefined,
+         //   redraw         : undefined,
+         //   render         : undefined,
+         //   selection      : undefined,
+         // },
+         // height             : null,
+         // ignoreHiddenSeries : true,
+         // inverted           : false,
+         // margin             : undefined,
+         // marginBottom       : undefined,
+         // marginLeft         : undefined,
+         // marginRight        : undefined,
+         // marginTop          : undefined,
+         // numberFormatter    : undefined,
+         // options3d          : {
+         //   alpha            : 0,
+         //   axisLabelPosition: null,
+         //   beta             : 0,
+         //   depth            : 100,
+         //   enabled          : false,
+         //   fitToPlot        : true,
+         //   frame            : {
+         //     back  : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     bottom: {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     front : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     left  : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     right : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     side  : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //     size  : 1,
+         //     top   : {
+         //       color  : "transparent",
+         //       size   : 1,
+         //       visible: true,
+         //     },
+         //   },
+         //   viewDistance     : 25,
+         // },
+         // panKey             : undefined, // panning: {...}
+         // // parallelAxes: {...}
+         // parallelCoordinates: false,
+         // pinchType          : undefined,
+         // plotBackgroundColor: undefined,
+         // plotBackgroundImage: undefined,
+         // plotBorderColor    : "#cccccc",
+         // plotBorderWidth    : 0,
+         // plotShadow         : false,
+         // polar              : false,
+         // reflow             : true,
+         // renderTo           : undefined,
+         // resetZoomButton    : {
+         //   position  : {
+         //     align        : undefined,
+         //     verticalAlign: undefined,
+         //     x            : undefined,
+         //     y            : undefined,
+         //   },
+         //   relativeTo: undefined,
+         //   theme     : {
+         //     zIndex: undefined,
+         //   }
+         // },
+         scrollablePlotArea : {
+         //   minHeight      : undefined,
+         minWidth       : 700,
+         //   opacity        : 0.85,
+         //   scrollPositionX: undefined,
+         //   scrollPositionY: undefined,
+         },
+         // selectionMarkerFill: "rgba(51,92,173,0.25)",
+         // shadow             : false,
+         // showAxes           : undefined,
+         // spacing            : [10, 10, 15, 10],
+         // spacingBottom      : 15,
+         // spacingLeft        : 10,
+         // spacingRight       : 10,
+         // spacingTop         : 10,
+         // style              : {
+         //   "fontFamily": "Helvetica, Arial, sans-serif",
+         //   "fontSize"  : "1rem"
+         // },
+         // styledMode         : false,
+         type               : "spline",
+         // width              : null,
+         // zooming            : {
+         //   key        : undefined,
+         //   mouseWheel : {
+         //     enabled    : true,
+         //     sensitivity: 1.1,
+         //     type       : undefined,
+         //   },
+         //   pinchType  : undefined,
+         //   resetButton: {
+         //     position  : {
+         //       align        : "right",
+         //       verticalAlign: top,
+         //       x            : - 10,
+         //       y            : 10,
+         //     },
+         //     relativeTo: "plot",
+         //     theme     : {zIndex: 6}
+         //   },
+         //   singleTouch: false,
+         //   type       : undefined
+         // },
+         // zoomKey            : undefined,
+         // zoomType           : undefined,
+         },
+         */
+        /*colorAxis: [{
+         accessibility: {
+         description:undefined,
+         enabled:undefined,
+         rangeDescription:undefined,
+         },
+         angle:0,
+         ceiling:undefined,
+         className:undefined,
+         crossing:undefined,
+         dataClassColor:"tween",
+         dataClasses: [{
+         color:undefined,
+         from:undefined,
+         name:undefined,
+         to:undefined,
+         }],
+         endOnTick:true,
+         events: {
+         afterSetExtremes:undefined,
+         legendItemClick:undefined,
+         pointBreakOut:undefined,
+         setExtremes:undefined,
+         },
+         floor:undefined,
+         gridLineColor:"#ffffff",
+         gridLineDashStyle:"Solid",
+         gridLineInterpolation:undefined,
+         gridLineWidth:1,
+         gridZIndex:1,
+         height:undefined,
+         id:undefined,
+         labels: {
+         align:undefined,
+         allowOverlap:false,
+         autoRotation:undefined,
+         autoRotationLimit:80,
+         distance:8,
+         enabled:true,
+         format:undefined,
+         formatter:undefined,
+         maxStaggerLines:5,
+         overflow:"justify",
+         padding:undefined,
+         position3d:"offset",
+         reserveSpace:undefined,
+         rotation:0,
+         skew3d:false,
+         staggerLines:0,
+         step:0,
+         style:{
+         color:"#333333",
+         cursor:"default",
+         fontSize:"0.8em",
+         },
+         useHTML:false,
+         x:undefined,
+         y:undefined,
+         zIndex:7,
+         },
+         layout:undefined,
+         lineColor:"#333333",
+         margin:undefined,
+         marker: {
+         animation: {
+         duration:50,
+         },
+         color:"#999999",
+         width:0.01,
+         },
+         max:undefined,
+         maxColor:"#0022ff",
+         maxPadding:0,
+         min:undefined,
+         minColor:"#e6e9ff",
+         minorGridLineColor:"#f2f2f2",
+         minorGridLineDashStyle:"Solid",
+         minorGridLineWidth:1,
+         minorTickColor:"#999999",
+         minorTickInterval:undefined,
+         minorTickLength:2,
+         minorTickPosition:"outside",
+         minorTicks:false,
+         minorTicksPerMajor:5,
+         minorTickWidth:0,
+         minPadding:0,
+         panningEnabled:true,
+         reversed:undefined,
+         showFirstLabel:true,
+         showInLegend:true,
+         showLastLabel:undefined,
+         softMax:undefined,
+         softMin:undefined,
+         startOfWeek:1,
+         startOnTick:true,
+         stops:undefined,
+         tickAmount:undefined,
+         tickColor:"#333333",
+         tickInterval:undefined,
+         tickLength:5,
+         tickmarkPlacement:"between",
+         tickPixelInterval:72,
+         tickPosition:"outside",
+         tickPositioner:undefined,
+         tickPositions:undefined,
+         tickWidth:undefined,
+         type:"linear",
+         units:undefined,
+         visible:true,
+         width:undefined,
+         zIndex:2,
+         }],*/
+        /*colors:[
+         "#2caffe", "#544fc5", "#00e272", "#fe6a35", "#6b8abc", "#d568fb", "#2ee0ca", "#fa4b42", "#feb56a", "#91e8e1"
+         ],*/
+        /*
+         credits    : {
+         enabled: false, // true or false
+         // href:"https://www.highcharts.com?credits",
+         // position: {align:"right", verticalAlign:"bottom", x:-10, y:-5,},
+         // style:{color:"#999999", cursor:pointer, fontSize:"0.6em",},
+         // text:"Highcharts.com",
+         },
+         */
+        /*
+         data: {
+         beforeParse               : undefined,
+         columns                   : undefined,
+         columnsURL                : undefined,
+         columnTypes               : undefined,
+         complete                  : undefined,
+         csv                       : undefined,
+         csvURL                    : undefined,
+         dataRefreshRate           : 1,
+         dateFormat                : undefined,
+         decimalPoint              : ".",
+         enablePolling             : false,
+         endColumn                 : undefined,
+         endRow                    : undefined,
+         firstRowAsNames           : true,
+         googleAPIKey              : undefined,
+         googleSpreadsheetKey      : undefined,
+         googleSpreadsheetRange    : undefined,
+         googleSpreadsheetWorksheet: undefined,
+         itemDelimiter             : undefined,
+         lineDelimiter             : "\n",
+         parsed                    : undefined,
+         parseDate                 : undefined,
+         rows                      : undefined,
+         rowsURL                   : undefined,
+         seriesMapping             : undefined,
+         startColumn               : 0,
+         startRow                  : 0,
+         switchRowsAndColumns      : false,
+         table                     : undefined,
+         },
+         */
+        /*defs: {
+         arrow: {
+         attributes: {
+         id:"arrow",
+         markerHeight:10,
+         markerWidth:10,
+         refX:9,
+         refY:5,
+         },
+         children:undefined,
+         tagName:"marker",
+         },
+         "reverse-arrow":{
+         attributes:{
+         id:"reverse-arrow",
+         markerHeight:10,
+         markerWidth:10,
+         refX:1,
+         refY:5,
+         },
+         tagName:"marker",
+         },
+         },*/
+        /*drilldown: {
+         activeAxisLabelStyle:{ "cursor": "pointer", "color": "#003399", "fontWeight": "bold", "textDecoration": "underline" },
+         activeDataLabelStyle: {
+         color:"#0022ff",
+         cursor:"pointer",
+         fontWeight:"bold",
+         textDecoration:"underline",
+         },
+         allowPointDrilldown:true,
+         animation:undefined,
+         breadcrumbs: {
+         buttonSpacing:5,
+         buttonTheme: {
+         style: {
+         color:"#334eff"
+         }
+         },
+         events: {
+         click:undefined
+         },
+         floating:false,
+         format:undefined,
+         formatter:undefined,
+         position: {
+         align:left,
+         verticalAlign:top,
+         x:0,
+         y:undefined,
+         },
+         relativeTo:plotBox,
+         rtl:false,
+         separator: {
+         style: {
+         color:"#666666",
+         fontSize:"0.8em",
+         },
+         text:"/",
+         },
+         showFullPath:true,
+         style:undefined,
+         useHTML:false,
+         zIndex:7,
+         },
+         drillUpButton: {
+         position: {
+         align:right,
+         verticalAlign:top,
+         x:-10,
+         y:10,
+         },
+         relativeTo:plotBox,
+         theme:undefined,
+         },
+         series:undefined,
+         },*/
+        /*exporting: {
+         accessibility:{
+         enabled:true
+         },
+         allowHTML:false,
+         allowTableSorting:true,
+         buttons: {
+         contextButton: {
+         _titleKey:undefined,
+         align:right,
+         buttonSpacing:3,
+         className:"highcharts-contextbutton",
+         enabled:true,
+         height:28,
+         menuClassName:"highcharts-contextmenu",
+         menuItems:["viewFullscreen", "printChart", "separator", "downloadPNG", "downloadJPEG", "downloadPDF", "downloadSVG"],
+         onclick:undefined,
+         symbol:menu,
+         symbolFill:"#666666",
+         symbolSize:14,
+         symbolStroke:"#666666",
+         symbolStrokeWidth:3,
+         symbolX:14.5,
+         symbolY:13.5,
+         text:null,
+         theme: {
+         fill:"#ffffff",
+         padding:5,
+         stroke:none,
+         "stroke-linecap":"round",
+         },
+         titleKey:"contextButtonTitle",
+         useHTML:false,
+         verticalAlign:top,
+         width:28,
+         x:-10,
+         y:0,
+         }
+         },
+         chartOptions:undefined,
+         csv: {
+         annotations: {
+         itemDelimiter:";",
+         join:false,
+         },
+         columnHeaderFormatter:null,
+         dateFormat:"%Y-%m-%d %H:%M:%S",
+         decimalPoint:null,
+         itemDelimiter:null,
+         lineDelimiter:" ",
+         },
+         enabled:true,
+         error:undefined,
+         fallbackToExportServer:true,
+         fetchOptions:undefined,
+         filename:chart,
+         formAttributes:undefined,
+         libURL:undefined,
+         menuItemDefinitions:{"viewFullscreen": {}, "printChart": {}, "separator": {}, "downloadPNG": {}, "downloadJPEG": {}, "downloadPDF": {}, "downloadSVG": {}},
+         pdfFont: {
+         bold:undefined,
+         bolditalic:undefined,
+         italic:undefined,
+         normal:undefined,
+         },
+         printMaxWidth:780,
+         scale:2,
+         showExportInProgress:true,
+         showTable:false,
+         sourceHeight:undefined,
+         sourceWidth:undefined,
+         tableCaption:undefined,
+         type:"image/png",
+         url:"https://export.highcharts.com/",
+         useMultiLevelHeaders:true,
+         useRowspanHeaders:true,
+         width:undefined,
+         },*/
+        /*
+         legend: {
+         // accessibility    : {
+         //   enabled           : true,
+         //   keyboardNavigation: {
+         //     enabled: true,
+         //   },
+         // },
+         align            : "center",
+         // alignColumns     : true,
+         // backgroundColor  : undefined,
+         // borderColor      : "#999999",
+         // borderRadius     : 0,
+         // borderWidth      : 0,
+         // bubbleLegend     : {
+         //   borderColor        : undefined,
+         //   borderWidth        : 2,
+         //   className          : undefined,
+         //   color              : undefined,
+         //   connectorClassName : undefined,
+         //   connectorColor     : undefined,
+         //   connectorDistance  : 60,
+         //   connectorWidth     : 1,
+         //   enabled            : false,
+         //   labels             : {
+         //     align       : right,
+         //     allowOverlap: false,
+         //     className   : undefined,
+         //     format      : "",
+         //     formatter   : undefined,
+         //     style       : undefined,
+         //     x           : 0,
+         //     y           : 0,
+         //   },
+         //   legendIndex        : 0,
+         //   maxSize            : 60,
+         //   minSize            : 10,
+         //   ranges             : [{
+         //     borderColor   : undefined,
+         //     color         : undefined,
+         //     connectorColor: undefined,
+         //     value         : undefined,
+         //   }],
+         //   sizeBy             : area,
+         //   sizeByAbsoluteValue: false,
+         //   zIndex             : 1,
+         //   zThreshold         : 0,
+         // },
+         // className        : "highcharts-no-tooltip",
+         // enabled          : undefined,
+         // events           : {
+         //   itemClick: undefined
+         // },
+         // floating         : false,
+         // itemCheckboxStyle: {
+         //   "width"   : "13px",
+         //   "height"  : "13px",
+         //   "position": "absolute"
+         // },
+         // itemDistance     : 20,
+         // itemHiddenStyle  : {"color": "#cccccc"},
+         // itemHoverStyle   : {"color": "#000000"},
+         // itemMarginBottom : 2,
+         // itemMarginTop    : 2,
+         // itemStyle        : {
+         //   "color"       : "#333333",
+         //   "cursor"      : "pointer",
+         //   "fontSize"    : "0.8em",
+         //   "fontWeight"  : "bold",
+         //   "textOverflow": "ellipsis"
+         // },
+         itemWidth        : 150,
+         // labelFormat      : "{name}",
+         // labelFormatter   : undefined,
+         // layout           : horizontal,
+         // lineHeight       : 16,
+         // margin           : 12,
+         // maxHeight        : undefined,
+         // navigation       : {
+         //   activeColor  : "#0022ff",
+         //   animation    : true,
+         //   arrowSize    : 12,
+         //   enabled      : true,
+         //   inactiveColor: "#cccccc",
+         //   style        : undefined,
+         // },
+         // padding          : 8,
+         // reversed         : false,
+         // rtl              : false,
+         // shadow           : false,
+         // squareSymbol     : true,
+         // style            : undefined,
+         // symbolHeight     : undefined,
+         // symbolPadding    : 5,
+         // symbolRadius     : undefined,
+         // symbolWidth      : undefined,
+         // title            : {
+         //   style: {
+         //     "fontSize"  : "0.8em",
+         //     "fontWeight": "bold"
+         //   },
+         //   text : undefined,
+         // },
+         // useHTML          : false,
+         // valueDecimals    : - 1,
+         // valueSuffix      : '',
+         verticalAlign    : "top",
+         // width            : undefined,
+         // x                : 0,
+         // y                : 0,
+         },
+         */
+        /*
+         loading    : {
+         hideDuration: 100,
+         labelStyle  : {
+         "fontWeight": "bold",
+         "position"  : "relative",
+         "top"       : "45%"
+         },
+         showDuration: 100,
+         style       : {
+         "position"       : "absolute",
+         "backgroundColor": "#ffffff",
+         "opacity"        : 0.5,
+         "textAlign"      : "center"
+         },
+         },
+         */
+        /*navigation: {
+         annotationsOptions: {...},
+         bindings: {
+         circleAnnotation:undefined,
+         ellipseAnnotation: {
+         className:"highcharts-ellipse-annotation",
+         },
+         labelAnnotation:undefined,
+         rectangleAnnotation:undefined,
+         },
+         bindingsClassName:"highcharts-bindings-container",
+         breadcrumbs: {
+         buttonSpacing:5,
+         buttonTheme:{
+         style: {
+         color:"#334eff"
+         }
+         },
+         events:{
+         click:undefined
+         },
+         floating:false,
+         format:undefined,
+         formatter:undefined,
+         position:{
+         align:left,
+         verticalAlign:top,
+         x:0,
+         y:undefined,
+         },
+         relativeTo:plotBox,
+         rtl:false,
+         separator:{
+         style: {
+         color:"#666666",
+         fontSize:"0.8em",
+         },
+         text:"/",
+         },
+         showFullPath:true,
+         style:undefined,
+         useHTML:false,
+         zIndex:7,
+         },
+         buttonOptions: {
+         align:right,
+         buttonSpacing:3,
+         enabled:true,
+         height:28,
+         symbolFill:"#666666",
+         symbolSize:14,
+         symbolStroke:"#666666",
+         symbolStrokeWidth:3,
+         symbolX:14.5,
+         symbolY:13.5,
+         text:null,
+         theme: {
+         fill:"#ffffff",
+         padding:5,
+         stroke:"none",
+         "stroke-linecap":"round",
+         },
+         useHTML:false,
+         verticalAlign:top,
+         width:28,
+         y:0,
+         },
+         events: {
+         closePopup:undefined,
+         deselectButton:undefined,
+         selectButton:undefined,
+         showPopup:undefined,
+         },
+         iconsURL:undefined,
+         menuItemHoverStyle:{"background": "#f2f2f2" },
+         menuItemStyle:{"padding": "0.5em", "color": "#333333", "background": "none", "borderRadius": "3px", "fontSize": "0.8em", "transition": "background 250ms, color 250ms"},
+         menuStyle:{"background": "#ffffff", "borderRadius": "3px", "padding": "0.5em"},
+         },*/
+        /*noData: {
+         attr:undefined,
+         position: {align:center, verticalAlign:"middle", x:0, y:0,},
+         style:undefined,
+         useHTML:false,
+         },*/
+        /*pane: [{
+         background: [{
+         backgroundColor:"{ linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, #ffffff], [1, #e6e6e6]] }",
+         borderColor:"#cccccc",
+         borderRadius:0,
+         borderWidth:1,
+         className:undefined,
+         innerRadius:0,
+         outerRadius:"105%",
+         shape:circle
+         }],
+         center:["50%", "50%"],
+         endAngle:undefined,
+         innerSize:"0%",
+         size:"85%",
+         startAngle:0,
+         }],*/
+        /*
+         plotOptions: {
+         // line    : {
+         //   accessibility            : {
+         //     description       : undefined,
+         //     descriptionFormat : undefined,
+         //     enabled           : undefined,
+         //     exposeAsGroupOnly : undefined,
+         //     keyboardNavigation: {
+         //       enabled: undefined
+         //     },
+         //     point             : {
+         //       dateFormat            : undefined,
+         //       dateFormatter         : undefined,
+         //       describeNull          : true,
+         //       descriptionFormat     : undefined,
+         //       descriptionFormatter  : undefined,
+         //       valueDecimals         : undefined,
+         //       valueDescriptionFormat: "{xDescription}{separator}{value}.",
+         //       valuePrefix           : undefined,
+         //       valueSuffix           : undefined,
+         //     },
+         //   },
+         //   allowPointSelect         : false,
+         //   animation                : true,
+         //   animationLimit           : undefined,
+         //   boostBlending            : undefined,
+         //   boostThreshold           : 5000,
+         //   className                : undefined,
+         //   clip                     : true,
+         //   color                    : undefined,
+         //   colorAxis                : 0,
+         //   colorIndex               : undefined,
+         //   colorKey                 : y,
+         //   connectEnds              : undefined,
+         //   connectNulls             : false,
+         //   crisp                    : true,
+         //   cropThreshold            : 300,
+         //   cursor                   : undefined,
+         //   custom                   : undefined,
+         //   dashStyle                : Solid,
+         //   dataLabels               : [{
+         //     align          : center,
+         //     alignTo        : undefined,
+         //     allowOverlap   : false,
+         //     animation      : {
+         //       defer: undefined
+         //     },
+         //     backgroundColor: undefined,
+         //     borderColor    : undefined,
+         //     borderRadius   : 0,
+         //     borderWidth    : 0,
+         //     className      : undefined,
+         //     color          : undefined,
+         //     crop           : true,
+         //     defer          : true,
+         //     enabled        : false,
+         //     filter         : {
+         //       operator: undefined,
+         //       property: undefined,
+         //       value   : undefined,
+         //     },
+         //     format         : "point.value",
+         //     formatter      : undefined,
+         //     inside         : undefined,
+         //     nullFormat     : undefined,
+         //     nullFormatter  : undefined,
+         //     overflow       : "justify",
+         //     padding        : 5,
+         //     position       : center,
+         //     rotation       : 0,
+         //     shadow         : false,
+         //     shape          : "square",
+         //     style          : undefined,
+         //     textPath       : {
+         //       attributes: undefined,
+         //       enabled   : false,
+         //     },
+         //     useHTML        : false,
+         //     verticalAlign  : bottom,
+         //     x              : 0,
+         //     y              : 0,
+         //     zIndex         : 6,
+         //   }],
+         //   dataSorting              : {
+         //     enabled    : undefined,
+         //     matchByName: undefined,
+         //     sortKey    : "y",
+         //   },
+         //   description              : undefined,
+         //   dragDrop                 : {
+         //     draggableX     : undefined,
+         //     draggableY     : undefined,
+         //     dragHandle     : {
+         //       className: "highcharts-drag-handle",
+         //       color    : "#fff",
+         //       lineColor: "rgba(0, 0, 0, 0.6)",
+         //       lineWidth: 1,
+         //       zIndex   : 901,
+         //     },
+         //     dragMaxX       : undefined,
+         //     dragMaxY       : undefined,
+         //     dragMinX       : undefined,
+         //     dragMinY       : undefined,
+         //     dragPrecisionX : 0,
+         //     dragPrecisionY : 0,
+         //     dragSensitivity: 2,
+         //     groupBy        : undefined,
+         //     guideBox       : {
+         //       default: {
+         //         className: "highcharts-drag-box-default",
+         //         color    : "rgba(0, 0, 0, 0.1)",
+         //         cursor   : "move",
+         //         lineColor: "#888",
+         //         lineWidth: 1,
+         //         zIndex   : 900,
+         //       },
+         //     },
+         //     liveRedraw     : true
+         //   },
+         //   enableMouseTracking      : true,
+         //   events                   : {
+         //     afterAnimate   : undefined,
+         //     checkboxClick  : undefined,
+         //     click          : undefined,
+         //     hide           : undefined,
+         //     legendItemClick: undefined,
+         //     mouseOut       : undefined,
+         //     mouseOver      : undefined,
+         //     show           : undefined,
+         //   },
+         //   findNearestPointBy       : "x",
+         //   getExtremesFromAll       : false,
+         //   inactiveOtherPoints      : false,
+         //   includeInDataExport      : undefined,
+         //   keys                     : undefined,
+         //   label                    : {
+         //     boxesToAvoid              : undefined,
+         //     connectorAllowed          : false,
+         //     connectorNeighbourDistance: 24,
+         //     enabled                   : true,
+         //     format                    : undefined,
+         //     formatter                 : undefined,
+         //     maxFontSize               : null,
+         //     minFontSize               : null,
+         //     onArea                    : null,
+         //     style                     : {
+         //       fontSize  : "0.8em",
+         //       fontWeight: "bold",
+         //     },
+         //     useHTML                   : false,
+         //   },
+         //   legendSymbol             : "rectangle",
+         //   linecap                  : "round",
+         //   lineWidth                : 2,
+         //   linkedTo                 : undefined,
+         //   marker                   : {
+         //     enabled         : undefined,
+         //     enabledThreshold: 2,
+         //     fillColor       : undefined,
+         //     height          : undefined,
+         //     lineColor       : "#ffffff",
+         //     lineWidth       : 0,
+         //     radius          : 4,
+         //     states          : {
+         //       hover : {
+         //         animation    : {
+         //           duration: 150,
+         //         },
+         //         enabled      : true,
+         //         fillColor    : undefined,
+         //         lineColor    : undefined,
+         //         lineWidth    : undefined,
+         //         lineWidthPlus: 1,
+         //         radius       : undefined,
+         //         radiusPlus   : 2,
+         //       },
+         //       normal: {
+         //         animation: true,
+         //       },
+         //       select: {
+         //         enabled  : true,
+         //         fillColor: "#cccccc",
+         //         lineColor: "#000000",
+         //         lineWidth: 2,
+         //         radius   : undefined,
+         //       },
+         //     },
+         //     symbol          : undefined,
+         //     width           : undefined,
+         //   },
+         //   negativeColor            : undefined,
+         //   // onPoint: {...}, //Only pie and sunburst series are supported at this moment.
+         //   opacity                  : 1,
+         //   point                    : {
+         //     events: {
+         //       click    : undefined,
+         //       drag     : undefined,
+         //       dragStart: undefined,
+         //       drop     : undefined,
+         //       mouseOut : undefined,
+         //       mouseOver: undefined,
+         //       remove   : undefined,
+         //       select   : undefined,
+         //       unselect : undefined,
+         //       update   : undefined,
+         //     }
+         //   },
+         //   pointDescriptionFormat   : undefined,
+         //   pointDescriptionFormatter: undefined,
+         //   pointInterval            : 1,
+         //   pointIntervalUnit        : undefined,
+         //   pointPlacement           : undefined,
+         //   pointStart               : 0,
+         //   relativeXValue           : false,
+         //   selected                 : false,
+         //   shadow                   : false,
+         //   showCheckbox             : false,
+         //   showInLegend             : undefined,
+         //   skipKeyboardNavigation   : undefined,
+         //   softThreshold            : true, // sonification: {...}, //Sonification/audio chart options for a series.
+         //   stacking                 : undefined,
+         //   states                   : {
+         //     hover   : {
+         //       animation    : {
+         //         duration: 150
+         //       },
+         //       enabled      : true,
+         //       halo         : {
+         //         attributes: undefined,
+         //         opacity   : 0.25,
+         //         size      : 10,
+         //       },
+         //       lineWidth    : undefined,
+         //       lineWidthPlus: 1,
+         //       marker       : {
+         //         enabled         : undefined,
+         //         enabledThreshold: 2,
+         //         fillColor       : undefined,
+         //         height          : undefined,
+         //         lineColor       : "#ffffff",
+         //         lineWidth       : 0,
+         //         radius          : 4,
+         //         width           : undefined,
+         //       },
+         //     },
+         //     inactive: {
+         //       animation: {
+         //         duration: 150
+         //       },
+         //       enabled  : true,
+         //       opacity  : 0.2,
+         //     },
+         //     normal  : {
+         //       animation: true
+         //     },
+         //     select  : {
+         //       animation    : {
+         //         duration: 0
+         //       },
+         //       enabled      : true,
+         //       halo         : {
+         //         attributes: undefined,
+         //         opacity   : 0.25,
+         //         size      : 10,
+         //       },
+         //       lineWidth    : undefined,
+         //       lineWidthPlus: 1,
+         //       marker       : {
+         //         enabled         : undefined,
+         //         enabledThreshold: 2,
+         //         fillColor       : undefined,
+         //         height          : undefined,
+         //         lineColor       : "#ffffff",
+         //         lineWidth       : 0,
+         //         radius          : 4,
+         //         width           : undefined,
+         //       },
+         //     }
+         //   },
+         //   step                     : undefined,
+         //   stickyTracking           : true,
+         //   threshold                : 0,
+         //   tooltip                  : {
+         //     clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         //     dateTimeLabelFormats: {
+         //       day        : "%A, %e %b %Y",
+         //       hour       : "%A, %e %b, %H:%M",
+         //       millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //       minute     : "%A, %e %b, %H:%M",
+         //       month      : "%B %Y",
+         //       second     : "%A, %e %b, %H:%M:%S",
+         //       week       : "Week from %A, %e %b %Y",
+         //       year       : "%Y",
+         //     },
+         //     distance            : 16,
+         //     followPointer       : false,
+         //     followTouchMove     : true,
+         //     footerFormat        : "",
+         //     format              : undefined,
+         //     headerFormat        : undefined,
+         //     nullFormat          : undefined,
+         //     nullFormatter       : undefined,
+         //     pointFormat         : undefined,
+         //     pointFormatter      : undefined,
+         //     valueDecimals       : undefined,
+         //     valuePrefix         : undefined,
+         //     valueSuffix         : undefined,
+         //     xDateFormat         : undefined,
+         //   },
+         //   turboThreshold           : 1000,
+         //   visible                  : true,
+         //   zoneAxis                 : y,
+         //   zones                    : [{
+         //     className: undefined,
+         //     color    : undefined,
+         //     dashStyle: undefined,
+         //     fillColor: undefined,
+         //     value    : undefined,
+         //   }],
+         // },
+         series  : {
+         // accessibility            : {
+         //   description       : undefined,
+         //   descriptionFormat : undefined,
+         //   enabled           : undefined,
+         //   exposeAsGroupOnly : undefined,
+         //   keyboardNavigation: {
+         //     enabled: undefined,
+         //   },
+         //   point             : {
+         //     dateFormat            : undefined,
+         //     dateFormatter         : undefined,
+         //     describeNull          : true,
+         //     descriptionFormat     : undefined,
+         //     descriptionFormatter  : undefined,
+         //     valueDecimals         : undefined,
+         //     valueDescriptionFormat: "{xDescription}{separator}{value}.",
+         //     valuePrefix           : undefined,
+         //     valueSuffix           : undefined,
+         //   },
+         // },
+         // allowPointSelect         : false,
+         // animation                : true,
+         // animationLimit           : undefined,
+         // boostBlending            : undefined,
+         // boostThreshold           : 5000,
+         // className                : undefined,
+         // clip                     : true,
+         // color                    : undefined,
+         // colorAxis                : 0,
+         // colorIndex               : undefined,
+         // colorKey                 : "y",
+         // connectEnds              : undefined,
+         // connectNulls             : false,
+         // crisp                    : true,
+         // cropThreshold            : 300,
+         // cursor                   : "pointer",
+         // custom                   : undefined,
+         // dashStyle                : "Solid",
+         // dataLabels               : [{
+         //   align          : center,
+         //   alignTo        : undefined,
+         //   allowOverlap   : false,
+         //   animation      : { defer: undefined, },
+         //   backgroundColor: undefined,
+         //   borderColor    : undefined,
+         //   borderRadius   : 0,
+         //   borderWidth    : 0,
+         //   className      : undefined,
+         //   color          : undefined,
+         //   crop           : true,
+         //   defer          : true,
+         //   enabled        : false,
+         //   filter         : { operator: undefined, property: undefined, value   : undefined, },
+         //   format         : "point.value",
+         //   formatter      : undefined,
+         //   inside         : undefined,
+         //   nullFormat     : undefined,
+         //   nullFormatter  : undefined,
+         //   overflow       : "justify",
+         //   padding        : 5,
+         //   position       : center,
+         //   rotation       : 0,
+         //   shadow         : false,
+         //   shape          : "square",
+         //   style          : undefined,
+         //   textPath       : { attributes: undefined, enabled   : false, },
+         //   useHTML        : false,
+         //   verticalAlign  : bottom,
+         //   x              : 0,
+         //   y              : 0,
+         //   zIndex         : 6,
+         // }],
+         // dataSorting              : {
+         //   enabled    : undefined,
+         //   matchByName: undefined,
+         //   sortKey    : "y",
+         // },
+         // description              : undefined,
+         // dragDrop                 : {
+         //   draggableX     : undefined,
+         //   draggableY     : undefined,
+         //   dragHandle     : {
+         //     className: "highcharts-drag-handle",
+         //     color    : "#fff",
+         //     lineColor: "rgba(0, 0, 0, 0.6)",
+         //     lineWidth: 1,
+         //     zIndex   : 901,
+         //   },
+         //   dragMaxX       : undefined,
+         //   dragMaxY       : undefined,
+         //   dragMinX       : undefined,
+         //   dragMinY       : undefined,
+         //   dragPrecisionX : 0,
+         //   dragPrecisionY : 0,
+         //   dragSensitivity: 2,
+         //   groupBy        : undefined,
+         //   guideBox       : {
+         //     default: {
+         //       className: "highcharts-drag-box-default",
+         //       color    : "rgba(0, 0, 0, 0.1)",
+         //       cursor   : "move",
+         //       lineColor: "#888",
+         //       lineWidth: 1,
+         //       zIndex   : 900,
+         //     },
+         //   },
+         //   liveRedraw     : true
+         // },
+         // enableMouseTracking      : true,
+         events                   : {
+         //   afterAnimate   : undefined,
+         //   checkboxClick  : undefined,
+         //   click          : undefined,
+         //   hide: function(){updateVisible(this.name, this.visible);},
+         //   legendItemClick: undefined,
+         //   mouseOut       : undefined,
+         //   mouseOver      : undefined,
+         //   show: function(){updateVisible(this.name, this.visible);},
+         },
+         // findNearestPointBy       : "x",
+         // getExtremesFromAll       : false,
+         // inactiveOtherPoints      : false,
+         // includeInDataExport      : undefined,
+         // keys                     : undefined,
+         // label                    : {
+         //   boxesToAvoid              : undefined,
+         //   connectorAllowed          : false,
+         //   connectorNeighbourDistance: 24,
+         //   enabled                   : true,
+         //   format                    : undefined,
+         //   formatter                 : undefined,
+         //   maxFontSize               : null,
+         //   minFontSize               : null,
+         //   onArea                    : null,
+         //   style                     : {
+         //     fontSize  : "0.8em",
+         //     fontWeight: bold,
+         //   },
+         //   useHTML                   : false,
+         // },
+         // legendSymbol             : "rectangle",
+         // linecap                  : "round",
+         // lineWidth                : 2,
+         // linkedTo                 : undefined,
+         marker                   : {
+         // enabled         : undefined,
+         // enabledThreshold: 2,
+         // fillColor       : undefined,
+         // height          : undefined,
+         // lineColor       : "#ffffff",
+         lineWidth       : 1,
+         // radius          : 4,
+         // states          : {
+         //   hover : {
+         //     animation    : { duration: 150, },
+         //     enabled      : true,
+         //     fillColor    : undefined,
+         //     lineColor    : undefined,
+         //     lineWidth    : undefined,
+         //     lineWidthPlus: 1,
+         //     radius       : undefined,
+         //     radiusPlus   : 2,
+         //   },
+         //   normal: { animation: true, },
+         //   select: {
+         //     enabled  : true,
+         //     fillColor: "#cccccc",
+         //     lineColor: "#000000",
+         //     lineWidth: 2,
+         //     radius   : undefined,
+         //   },
+         // },
+         // symbol          : undefined,
+         // width           : undefined,
+         },
+         // negativeColor            : undefined,
+         // // onPoint: {...}, // Only pie and sunburst series are supported at this moment.
+         // opacity                  : 1,
+         point                    : {
+         events: {
+         click    : function () {
+         //window.location.href = this.series.options.website;
+         alert(`series.name:${this.series.name}; X:${new Date(this.x).toISOString().split('T')[0]}; Y:${this.y}`);
+         // alert(`series.name:${this.series.name}; X:${this.x}; Y:${this.y}`);
+         },
+         // drag     : undefined,
+         // dragStart: undefined,
+         // drop     : undefined,
+         // mouseOut : undefined,
+         // mouseOver: undefined,
+         // remove   : undefined,
+         // select   : undefined,
+         // unselect : undefined,
+         // update   : undefined,
+         },
+         },
+         // pointDescriptionFormat   : undefined,
+         // pointDescriptionFormatter: undefined,
+         // pointInterval            : 1,
+         // pointIntervalUnit        : undefined,
+         // pointPlacement           : undefined,
+         // pointStart               : 0,
+         // relativeXValue           : false,
+         // selected                 : false,
+         // shadow                   : false,
+         // showCheckbox             : false,
+         // showInLegend             : undefined,
+         // skipKeyboardNavigation   : undefined,
+         // softThreshold            : true,
+         // sonification: {...}, // Sonification/audio chart options for a series.
+         // stacking                 : undefined,
+         // states                   : {
+         //   hover   : {
+         //     animation    : {
+         //       duration: 150,
+         //     },
+         //     enabled      : true,
+         //     halo         : {
+         //       attributes: undefined,
+         //       opacity   : 0.25,
+         //       size      : 10,
+         //     },
+         //     lineWidth    : undefined,
+         //     lineWidthPlus: 1,
+         //     marker       : {
+         //       enabled         : undefined,
+         //       enabledThreshold: 2,
+         //       fillColor       : undefined,
+         //       height          : undefined,
+         //       lineColor       : "#ffffff",
+         //       lineWidth       : 0,
+         //       radius          : 4,
+         //       width           : undefined,
+         //     },
+         //   },
+         //   inactive: {
+         //     animation: {
+         //       duration: 150,
+         //     },
+         //     enabled  : true,
+         //     opacity  : 0.2,
+         //   },
+         //   normal  : {
+         //     animation: true,
+         //   },
+         //   select  : {
+         //     animation    : {
+         //       duration: 0,
+         //     },
+         //     enabled      : true,
+         //     halo         : {
+         //       attributes: undefined,
+         //       opacity   : 0.25,
+         //       size      : 10,
+         //     },
+         //     lineWidth    : undefined,
+         //     lineWidthPlus: 1,
+         //     marker       : {
+         //       enabled         : undefined,
+         //       enabledThreshold: 2,
+         //       fillColor       : undefined,
+         //       height          : undefined,
+         //       lineColor       : "#ffffff",
+         //       lineWidth       : 0,
+         //       radius          : 4,
+         //       width           : undefined,
+         //     },
+         //   },
+         // },
+         // step                     : undefined,
+         // stickyTracking           : true,
+         // threshold                : 0,
+         // tooltip                  : {
+         //   clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         //   dateTimeLabelFormats: {
+         //     day        : "%A, %e %b %Y",
+         //     hour       : "%A, %e %b, %H:%M",
+         //     millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //     minute     : "%A, %e %b, %H:%M",
+         //     month      : "%B %Y",
+         //     second     : "%A, %e %b, %H:%M:%S",
+         //     week       : "Week from %A, %e %b %Y",
+         //     year       : "%Y",
+         //   },
+         //   distance            : 16,
+         //   followPointer       : false,
+         //   followTouchMove     : true,
+         //   footerFormat        : "",
+         //   format              : undefined,
+         //   headerFormat        : undefined,
+         //   nullFormat          : undefined,
+         //   nullFormatter       : undefined,
+         //   pointFormat         : undefined,
+         //   pointFormatter      : undefined,
+         //   valueDecimals       : undefined,
+         //   valuePrefix         : undefined,
+         //   valueSuffix         : undefined,
+         //   xDateFormat         : undefined,
+         // },
+         // turboThreshold           : 1000,
+         // visible                  : true,
+         // zoneAxis                 : y,
+         // zones                    : [{
+         //   className: undefined,
+         //   color    : undefined,
+         //   dashStyle: undefined,
+         //   fillColor: undefined,
+         //   value    : undefined,
+         // }],
+         },
+         spline  : {
+         // accessibility            : {
+         //   description       : undefined,
+         //   descriptionFormat : undefined,
+         //   enabled           : undefined,
+         //   exposeAsGroupOnly : undefined,
+         //   keyboardNavigation: { enabled: undefined, },
+         //   point             : {
+         //     dateFormat            : undefined,
+         //     dateFormatter         : undefined,
+         //     describeNull          : true,
+         //     descriptionFormat     : undefined,
+         //     descriptionFormatter  : undefined,
+         //     valueDecimals         : undefined,
+         //     valueDescriptionFormat: "{xDescription}{separator}{value}.",
+         //     valuePrefix           : undefined,
+         //     valueSuffix           : undefined,
+         //   },
+         // },
+         // allowPointSelect         : false,
+         // animation                : true,
+         // animationLimit           : undefined,
+         // className                : undefined,
+         // clip                     : true,
+         // color                    : undefined,
+         // colorAxis                : 0,
+         // colorIndex               : undefined,
+         // colorKey                 : "y",
+         // connectEnds              : undefined,
+         // connectNulls             : false,
+         // crisp                    : true,
+         // cropThreshold            : 300,
+         // cursor                   : undefined,
+         // custom                   : undefined,
+         // dashStyle                : Solid,
+         // dataLabels               : [{
+         //   align          : center,
+         //   alignTo        : undefined,
+         //   allowOverlap   : false,
+         //   animation      : {
+         //     defer: undefined,
+         //   },
+         //   backgroundColor: undefined,
+         //   borderColor    : undefined,
+         //   borderRadius   : 0,
+         //   borderWidth    : 0,
+         //   className      : undefined,
+         //   color          : undefined,
+         //   crop           : true,
+         //   defer          : true,
+         //   enabled        : false,
+         //   filter         : {
+         //     operator: undefined,
+         //     property: undefined,
+         //     value   : undefined,
+         //   },
+         //   format         : "point.value",
+         //   formatter      : undefined,
+         //   inside         : undefined,
+         //   nullFormat     : undefined,
+         //   nullFormatter  : undefined,
+         //   overflow       : "justify",
+         //   padding        : 5,
+         //   position       : center,
+         //   rotation       : 0,
+         //   shadow         : false,
+         //   shape          : "square",
+         //   style          : undefined,
+         //   textPath       : {
+         //     attributes: undefined,
+         //     enabled   : false,
+         //   },
+         //   useHTML        : false,
+         //   verticalAlign  : bottom,
+         //   x              : 0,
+         //   y              : 0,
+         //   zIndex         : 6,
+         // }],
+         // dataSorting              : {
+         //   enabled    : undefined,
+         //   matchByName: undefined,
+         //   sortKey    : "y",
+         // },
+         // description              : undefined,
+         // dragDrop                 : {
+         //   draggableX     : undefined,
+         //   draggableY     : undefined,
+         //   dragHandle     : {
+         //     className: "highcharts-drag-handle",
+         //     color    : "#fff",
+         //     lineColor: "rgba(0, 0, 0, 0.6)",
+         //     lineWidth: 1,
+         //     zIndex   : 901,
+         //   },
+         //   dragMaxX       : undefined,
+         //   dragMaxY       : undefined,
+         //   dragMinX       : undefined,
+         //   dragMinY       : undefined,
+         //   dragPrecisionX : 0,
+         //   dragPrecisionY : 0,
+         //   dragSensitivity: 2,
+         //   groupBy        : undefined,
+         //   guideBox       : {
+         //     default: {
+         //       className: "highcharts-drag-box-default",
+         //       color    : "rgba(0, 0, 0, 0.1)",
+         //       cursor   : "move",
+         //       lineColor: "#888",
+         //       lineWidth: 1,
+         //       zIndex   : 900,
+         //     },
+         //   },
+         //   liveRedraw     : true,
+         // },
+         // enableMouseTracking      : true,
+         // events                   : {
+         //   afterAnimate   : undefined,
+         //   checkboxClick  : undefined,
+         //   click          : undefined,
+         //   hide           : undefined,
+         //   legendItemClick: undefined,
+         //   mouseOut       : undefined,
+         //   mouseOver      : undefined,
+         //   show           : undefined,
+         // },
+         // findNearestPointBy       : "x",
+         // getExtremesFromAll       : false,
+         // inactiveOtherPoints      : false,
+         // includeInDataExport      : undefined,
+         // keys                     : undefined,
+         // label                    : {
+         //   boxesToAvoid              : undefined,
+         //   connectorAllowed          : false,
+         //   connectorNeighbourDistance: 24,
+         //   enabled                   : true,
+         //   format                    : undefined,
+         //   formatter                 : undefined,
+         //   maxFontSize               : null,
+         //   minFontSize               : null,
+         //   onArea                    : null,
+         //   style                     : {
+         //     fontSize  : "0.8em",
+         //     fontWeight: "bold",
+         //   },
+         //   useHTML                   : false,
+         // },
+         // legendSymbol             : "rectangle",
+         // linecap                  : "round",
+         lineWidth                : 4,
+         // linkedTo                 : undefined,
+         marker                   : {
+         enabled         : true,
+         //   enabledThreshold: 2,
+         //   fillColor       : undefined,
+         //   height          : undefined,
+         //   lineColor       : "#ffffff",
+         //   lineWidth       : 0,
+         //   radius          : 4,
+         //   states          : {
+         //     hover : {
+         //       animation    : {
+         //         duration: 150,
+         //       },
+         //       enabled      : true,
+         //       fillColor    : undefined,
+         //       lineColor    : undefined,
+         //       lineWidth    : undefined,
+         //       lineWidthPlus: 1,
+         //       radius       : undefined,
+         //       radiusPlus   : 2,
+         //     },
+         //     normal: {
+         //       animation: true,
+         //     },
+         //     select: {
+         //       enabled  : true,
+         //       fillColor: "#cccccc",
+         //       lineColor: "#000000",
+         //       lineWidth: 2,
+         //       radius   : undefined,
+         //     },
+         },
+         //   symbol          : undefined,
+         //   width           : undefined,
+         // },
+         // negativeColor            : undefined, // onPoint:{...}, //Only pie and sunburst series are supported at this
+         //                                       // moment.
+         // opacity                  : 1,
+         // point                    : {
+         //   events: {
+         //     click    : undefined,
+         //     drag     : undefined,
+         //     dragStart: undefined,
+         //     drop     : undefined,
+         //     mouseOut : undefined,
+         //     mouseOver: undefined,
+         //     remove   : undefined,
+         //     select   : undefined,
+         //     unselect : undefined,
+         //     update   : undefined,
+         //   },
+         // },
+         // pointDescriptionFormat   : undefined,
+         // pointDescriptionFormatter: undefined,
+         pointInterval            : (7*24*3600000),
+         // pointIntervalUnit        : undefined,
+         // pointPlacement           : undefined,
+         pointStart               : Date.UTC(2024, 9, 1, 0, 0, 0),
+         // relativeXValue           : false,
+         // selected                 : false,
+         // shadow                   : false,
+         // showCheckbox             : false,
+         // showInLegend             : undefined,
+         // skipKeyboardNavigation   : undefined,
+         // softThreshold            : true, // sonification:{...}, // Sonification/audio chart options for a series.
+         // stacking                 : undefined,
+         states                   : {
+         hover   : {
+         //     animation    : {
+         //       duration: 150,
+         //     },
+         //     enabled      : true,
+         //     halo         : {
+         //       attributes: undefined,
+         //       opacity   : 0.25,
+         //       size      : 10,
+         //     },
+         lineWidth    : 5,
+         //     lineWidthPlus: 1,
+         //     marker       : {
+         //       enabled         : undefined,
+         //       enabledThreshold: 2,
+         //       fillColor       : undefined,
+         //       height          : undefined,
+         //       lineColor       : "#ffffff",
+         //       lineWidth       : 0,
+         //       radius          : 4,
+         //       width           : undefined,
+         //     },
+         },
+         //   inactive: {
+         //     animation: {
+         //       duration: 150,
+         //     },
+         //     enabled  : true,
+         //     opacity  : 0.2,
+         //   },
+         //   normal  : {
+         //     animation: true,
+         //   },
+         //   select  : {
+         //     animation    : {
+         //       duration: 0,
+         //     },
+         //     enabled      : true,
+         //     halo         : {
+         //       attributes: undefined,
+         //       opacity   : 0.25,
+         //       size      : 10,
+         //     },
+         //     lineWidth    : undefined,
+         //     lineWidthPlus: 1,
+         //     marker       : {
+         //       enabled         : undefined,
+         //       enabledThreshold: 2,
+         //       fillColor       : undefined,
+         //       height          : undefined,
+         //       lineColor       : "#ffffff",
+         //       lineWidth       : 0,
+         //       radius          : 4,
+         //       width           : undefined,
+         //     },
+         //   },
+         },
+         // stickyTracking           : true,
+         // threshold                : 0,
+         // tooltip                  : {
+         //   clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         //   dateTimeLabelFormats: {
+         //     day        : "%A, %e %b %Y",
+         //     hour       : "%A, %e %b, %H:%M",
+         //     millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //     minute     : "%A, %e %b, %H:%M",
+         //     month      : "%B %Y",
+         //     second     : "%A, %e %b, %H:%M:%S",
+         //     week       : "Week from %A, %e %b %Y",
+         //     year       : "%Y",
+         //   },
+         //   distance            : 16,
+         //   followPointer       : false,
+         //   followTouchMove     : true,
+         //   footerFormat        : "",
+         //   format              : undefined,
+         //   headerFormat        : undefined,
+         //   nullFormat          : undefined,
+         //   nullFormatter       : undefined,
+         //   pointFormat         : undefined,
+         //   pointFormatter      : undefined,
+         //   valueDecimals       : undefined,
+         //   valuePrefix         : undefined,
+         //   valueSuffix         : undefined,
+         //   xDateFormat         : undefined,
+         // },
+         // turboThreshold           : 1000,
+         // visible                  : true,
+         // zoneAxis                 : y,
+         // zones                    : [{
+         //   className: undefined,
+         //   color    : undefined,
+         //   dashStyle: undefined,
+         //   fillColor: undefined,
+         //   value    : undefined,
+         // }],
+         },
+         // timeline: {
+         //   accessibility            : {
+         //     description       : undefined,
+         //     descriptionFormat : undefined,
+         //     enabled           : undefined,
+         //     exposeAsGroupOnly : undefined,
+         //     keyboardNavigation: {
+         //       enabled: undefined,
+         //     },
+         //     point             : {
+         //       dateFormat            : undefined,
+         //       dateFormatter         : undefined,
+         //       describeNull          : true,
+         //       descriptionFormat     : undefined,
+         //       descriptionFormatter  : undefined,
+         //       valueDecimals         : undefined,
+         //       valueDescriptionFormat: "{xDescription}{separator}{value}.",
+         //       valuePrefix           : undefined,
+         //       valueSuffix           : undefined,
+         //     },
+         //   },
+         //   allowPointSelect         : false,
+         //   animation                : true,
+         //   className                : undefined,
+         //   clip                     : true,
+         //   color                    : undefined,
+         //   colorAxis                : 0,
+         //   colorByPoint             : true,
+         //   colorIndex               : undefined,
+         //   colorKey                 : "x",
+         //   crisp                    : true,
+         //   cursor                   : undefined,
+         //   custom                   : undefined,
+         //   dataLabels               : {
+         //     align          : center,
+         //     alignTo        : undefined,
+         //     allowOverlap   : true,
+         //     alternate      : true,
+         //     animation      : {
+         //       defer: undefined,
+         //     },
+         //     backgroundColor: "#ffffff",
+         //     borderColor    : "#999999",
+         //     borderRadius   : 3,
+         //     borderWidth    : 1,
+         //     className      : undefined,
+         //     color          : "#333333",
+         //     connectorColor : undefined,
+         //     connectorWidth : 1,
+         //     crop           : true,
+         //     defer          : true,
+         //     distance       : undefined,
+         //     enabled        : true,
+         //     filter         : {
+         //       operator: undefined,
+         //       property: undefined,
+         //       value   : undefined,
+         //     },
+         //     format         : "point.value",
+         //     formatter      : undefined,
+         //     inside         : undefined,
+         //     nullFormat     : undefined,
+         //     nullFormatter  : undefined,
+         //     overflow       : "justify",
+         //     padding        : 5,
+         //     position       : center,
+         //     rotation       : 0,
+         //     shadow         : false,
+         //     shape          : "square",
+         //     style          : {
+         //       fontSize   : "0.8em",
+         //       fontWeight : "normal",
+         //       textOutline: "none",
+         //     },
+         //     textPath       : {
+         //       attributes: undefined,
+         //       enabled   : false,
+         //     },
+         //     useHTML        : false,
+         //     verticalAlign  : bottom,
+         //     width          : undefined,
+         //     x              : 0,
+         //     y              : 0,
+         //     zIndex         : 6,
+         //   },
+         //   description              : undefined,
+         //   dragDrop                 : {
+         //     draggableX     : undefined,
+         //     draggableY     : undefined,
+         //     dragHandle     : {
+         //       className: "highcharts-drag-handle",
+         //       color    : "#fff",
+         //       lineColor: "rgba(0, 0, 0, 0.6)",
+         //       lineWidth: 1,
+         //       zIndex   : 901,
+         //     },
+         //     dragMaxX       : undefined,
+         //     dragMaxY       : undefined,
+         //     dragMinX       : undefined,
+         //     dragMinY       : undefined,
+         //     dragPrecisionX : 0,
+         //     dragPrecisionY : 0,
+         //     dragSensitivity: 2,
+         //     groupBy        : undefined,
+         //     guideBox       : {
+         //       default: {
+         //         className: "highcharts-drag-box-default",
+         //         color    : "rgba(0, 0, 0, 0.1)",
+         //         cursor   : "move",
+         //         lineColor: "#888",
+         //         lineWidth: 1,
+         //         zIndex   : 900,
+         //       },
+         //     },
+         //     liveRedraw     : true,
+         //   },
+         //   enableMouseTracking      : true,
+         //   events                   : {
+         //     afterAnimate   : undefined,
+         //     checkboxClick  : undefined,
+         //     click          : undefined,
+         //     hide           : undefined,
+         //     legendItemClick: undefined,
+         //     mouseOut       : undefined,
+         //     mouseOver      : undefined,
+         //     show           : undefined,
+         //   },
+         //   ignoreHiddenPoint        : true,
+         //   inactiveOtherPoints      : false,
+         //   includeInDataExport      : undefined,
+         //   keys                     : undefined,
+         //   label                    : {
+         //     boxesToAvoid              : undefined,
+         //     connectorAllowed          : false,
+         //     connectorNeighbourDistance: 24,
+         //     enabled                   : true,
+         //     format                    : undefined,
+         //     formatter                 : undefined,
+         //     maxFontSize               : null,
+         //     minFontSize               : null,
+         //     onArea                    : null,
+         //     style                     : {
+         //       fontSize  : "0.8em",
+         //       fontWeight: "bold",
+         //     },
+         //     useHTML                   : false,
+         //   },
+         //   legendSymbol             : "rectangle",
+         //   linecap                  : "round",
+         //   lineWidth                : 4,
+         //   linkedTo                 : undefined,
+         //   marker                   : {
+         //     enabled         : undefined,
+         //     enabledThreshold: 0,
+         //     fillColor       : undefined,
+         //     height          : 15,
+         //     lineColor       : "#ffffff",
+         //     lineWidth       : 2,
+         //     radius          : 6,
+         //     states          : {
+         //       hover : {
+         //         animation    : {
+         //           duration: 150,
+         //         },
+         //         enabled      : true,
+         //         fillColor    : undefined,
+         //         lineColor    : undefined,
+         //         lineWidth    : undefined,
+         //         lineWidthPlus: 1,
+         //         radius       : undefined,
+         //         radiusPlus   : 2,
+         //       },
+         //       normal: {
+         //         animation: true,
+         //       },
+         //       select: {
+         //         enabled  : true,
+         //         fillColor: "#cccccc",
+         //         lineColor: "#000000",
+         //         lineWidth: 2,
+         //         radius   : undefined,
+         //       },
+         //     },
+         //     symbol          : "square",
+         //     width           : undefined,
+         //   }, // onPoint:{...},
+         //   opacity                  : 1,
+         //   point                    : {
+         //     events: {
+         //       click    : undefined,
+         //       drag     : undefined,
+         //       dragStart: undefined,
+         //       drop     : undefined,
+         //       mouseOut : undefined,
+         //       mouseOver: undefined,
+         //       remove   : undefined,
+         //       select   : undefined,
+         //       unselect : undefined,
+         //       update   : undefined,
+         //     },
+         //   },
+         //   pointDescriptionFormat   : undefined,
+         //   pointDescriptionFormatter: undefined,
+         //   relativeXValue           : false,
+         //   selected                 : false,
+         //   shadow                   : false,
+         //   showCheckbox             : false,
+         //   showInLegend             : false,
+         //   skipKeyboardNavigation   : undefined, // sonification:{...},
+         //   states                   : {
+         //     hover   : {
+         //       animation    : {
+         //         duration: 0,
+         //       },
+         //       enabled      : true,
+         //       halo         : {
+         //         attributes: undefined,
+         //         opacity   : 0.25,
+         //         size      : 10,
+         //       },
+         //       lineWidth    : undefined,
+         //       lineWidthPlus: 0,
+         //       marker       : {
+         //         enabled         : undefined,
+         //         enabledThreshold: 2,
+         //         fillColor       : undefined,
+         //         height          : undefined,
+         //         lineColor       : "#ffffff",
+         //         lineWidth       : 0,
+         //         radius          : 4,
+         //         width           : undefined,
+         //       }
+         //     },
+         //     inactive: {
+         //       animation: {
+         //         duration: 150,
+         //       },
+         //       enabled  : true,
+         //       opacity  : 0.2,
+         //     },
+         //     normal  : {
+         //       animation: true,
+         //     },
+         //     select  : {
+         //       animation    : {
+         //         duration: 0,
+         //       },
+         //       enabled      : true,
+         //       halo         : {
+         //         attributes: undefined,
+         //         opacity   : 0.25,
+         //         size      : 10,
+         //       },
+         //       lineWidth    : undefined,
+         //       lineWidthPlus: 1,
+         //       marker       : {
+         //         enabled         : undefined,
+         //         enabledThreshold: 2,
+         //         fillColor       : undefined,
+         //         height          : undefined,
+         //         lineColor       : "#ffffff",
+         //         lineWidth       : 0,
+         //         radius          : 4,
+         //         width           : undefined,
+         //       }
+         //     }
+         //   },
+         //   stickyTracking           : false,
+         //   tooltip                  : {
+         //     clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         //     dateTimeLabelFormats: {
+         //       day        : "%A, %e %b %Y",
+         //       hour       : "%A, %e %b, %H:%M",
+         //       millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //       minute     : "%A, %e %b, %H:%M",
+         //       month      : "%B %Y",
+         //       second     : "%A, %e %b, %H:%M:%S",
+         //       week       : "Week from %A, %e %b %Y",
+         //       year       : "%Y",
+         //     },
+         //     distance            : 16,
+         //     followPointer       : false,
+         //     followTouchMove     : true,
+         //     footerFormat        : "",
+         //     format              : undefined,
+         //     headerFormat        : "<span style=\"color:{point.color}\">●</span> <span style=\"font-size: 0.8em\"> {point.key}</span><br/>",
+         //     nullFormat          : undefined,
+         //     nullFormatter       : undefined,
+         //     pointFormat         : "{point.description}",
+         //     pointFormatter      : undefined,
+         //     valueDecimals       : undefined,
+         //     valuePrefix         : undefined,
+         //     valueSuffix         : undefined,
+         //     xDateFormat         : undefined,
+         //   },
+         //   visible                  : true
+         // },
+         },
+         */
+        /*
+         responsive : {
+         rules: [{
+         chartOptions: undefined,
+         condition   : {
+         callback : undefined,
+         maxHeight: undefined,
+         maxWidth : undefined,
+         minHeight: 0,
+         minWidth : 0,
+         },
+         }],
+         },
+         */
+        /*
+         series     : [
+         {
+         type                     : "spline",
+         // accessibility            : {
+         //   description       : undefined,
+         //   descriptionFormat : undefined,
+         //   enabled           : undefined,
+         //   exposeAsGroupOnly : undefined,
+         //   keyboardNavigation: {
+         //     enabled: undefined,
+         //   },
+         //   point             : {
+         //     dateFormat            : undefined,
+         //     dateFormatter         : undefined,
+         //     describeNull          : true,
+         //     descriptionFormat     : undefined,
+         //     descriptionFormatter  : undefined,
+         //     valueDecimals         : undefined,
+         //     valueDescriptionFormat: "{xDescription}{separator}{value}.",
+         //     valuePrefix           : undefined,
+         //     valueSuffix           : undefined,
+         //   }
+         // },
+         // allowPointSelect         : false,
+         // animation                : true,
+         // animationLimit           : undefined,
+         // boostBlending            : undefined,
+         // boostThreshold           : 5000,
+         // borderColor              : "#ffffff",
+         // borderRadius             : 3,
+         // borderWidth              : undefined,
+         // centerInCategory         : false,
+         // className                : undefined,
+         // clip                     : true,
+         // color                    : undefined,
+         // colorAxis                : 0,
+         // colorByPoint             : false,
+         // colorIndex               : undefined,
+         // colorKey                 : "y",
+         // colors                   : undefined,
+         // crisp                    : true,
+         // cropThreshold            : 50,
+         // cursor                   : "pointer",
+         // custom                   : undefined,
+         // dashStyle                : "Solid",
+         data                     : [{
+         // accessibility: {
+         //   description: undefined,
+         //   enabled    : undefined,
+         // },
+         // borderColor  : undefined,
+         // borderWidth  : undefined,
+         // className    : undefined,
+         // color        : undefined,
+         // colorIndex   : undefined,
+         // custom       : undefined,
+         // dashStyle    : undefined,
+         // dataLabels   : [{
+         //   align          : center,
+         //   alignTo        : undefined,
+         //   allowOverlap   : false,
+         //   animation      : { defer: undefined, },
+         //   backgroundColor: undefined,
+         //   borderColor    : undefined,
+         //   borderRadius   : 0,
+         //   borderWidth    : 0,
+         //   className      : undefined,
+         //   color          : undefined,
+         //   crop           : true,
+         //   defer          : true,
+         //   enabled        : false,
+         //   filter         : {
+         //     operator: undefined,
+         //     property: undefined,
+         //     value   : undefined,
+         //   },
+         //   format         : point.value,
+         //   formatter      : undefined,
+         //   inside         : undefined,
+         //   nullFormat     : undefined,
+         //   nullFormatter  : undefined,
+         //   overflow       : "justify",
+         //   padding        : 5,
+         //   position       : center,
+         //   rotation       : 0,
+         //   shadow         : false,
+         //   shape          : "square",
+         //   style          : undefined,
+         //   textPath       : {
+         //     attributes: undefined,
+         //     enabled   : false,
+         //   },
+         //   useHTML        : false,
+         //   verticalAlign  : bottom,
+         //   x              : 0,
+         //   y              : 0,
+         //   zIndex         : 6,
+         // }],
+         // description  : undefined,
+         // dragDrop     : {
+         //   draggableX     : undefined,
+         //   draggableY     : undefined,
+         //   dragHandle     : {
+         //     className: "highcharts-drag-handle",
+         //     color    : "#fff",
+         //     lineColor: "rgba(0, 0, 0, 0.6)",
+         //     lineWidth: 1,
+         //     zIndex   : 901,
+         //   },
+         //   dragMaxX       : undefined,
+         //   dragMaxY       : undefined,
+         //   dragMinX       : undefined,
+         //   dragMinY       : undefined,
+         //   dragPrecisionX : 0,
+         //   dragPrecisionY : 0,
+         //   dragSensitivity: 2,
+         //   groupBy        : undefined,
+         //   guideBox       : {
+         //     default: {
+         //       className: "highcharts-drag-box-default",
+         //       color    : "rgba(0, 0, 0, 0.1)",
+         //       cursor   : "move",
+         //       lineColor: "#888",
+         //       lineWidth: 1,
+         //       zIndex   : 900,
+         //     },
+         //   },
+         //   liveRedraw     : true,
+         // },
+         // drilldown    : undefined,
+         // events       : {
+         //   click    : undefined,
+         //   drag     : undefined,
+         //   dragStart: undefined,
+         //   drop     : undefined,
+         //   mouseOut : undefined,
+         //   mouseOver: undefined,
+         //   remove   : undefined,
+         //   select   : undefined,
+         //   unselect : undefined,
+         //   update   : undefined,
+         // },
+         // id           : undefined,
+         // labelrank    : undefined,
+         // name         : undefined,
+         // pointWidth   : undefined,
+         // selected     : false,
+         // x            : undefined,
+         // y            : undefined,
+         }],
+         // dataLabels               : {
+         //   align          : undefined,
+         //   alignTo        : undefined,
+         //   allowOverlap   : false,
+         //   animation      : {
+         //     defer: undefined,
+         //   },
+         //   backgroundColor: undefined,
+         //   borderColor    : undefined,
+         //   borderRadius   : 0,
+         //   borderWidth    : 0,
+         //   className      : undefined,
+         //   color          : undefined,
+         //   crop           : true,
+         //   defer          : true,
+         //   enabled        : false,
+         //   filter         : {
+         //     operator: undefined,
+         //     property: undefined,
+         //     value   : undefined,
+         //   },
+         //   format         : "point.value",
+         //   formatter      : undefined,
+         //   inside         : undefined,
+         //   nullFormat     : undefined,
+         //   nullFormatter  : undefined,
+         //   overflow       : "justify",
+         //   padding        : 5,
+         //   position       : center,
+         //   rotation       : 0,
+         //   shadow         : false,
+         //   shape          : "square",
+         //   style          : undefined,
+         //   textPath       : {
+         //     attributes: undefined,
+         //     enabled   : false,
+         //   },
+         //   useHTML        : false,
+         //   verticalAlign  : undefined,
+         //   x              : 0,
+         //   y              : undefined,
+         //   zIndex         : 6,
+         // },
+         // dataSorting              : {
+         //   enabled    : undefined,
+         //   matchByName: undefined,
+         //   sortKey    : "y",
+         // },
+         // depth                    : 25,
+         // description              : undefined,
+         // dragDrop                 : {
+         //   draggableX     : undefined,
+         //   draggableY     : undefined,
+         //   dragHandle     : {
+         //     className    : "highcharts-drag-handle",
+         //     color        : "#fff",
+         //     cursor       : undefined,
+         //     lineColor    : "rgba(0, 0, 0, 0.6)",
+         //     lineWidth    : 1,
+         //     pathFormatter: undefined,
+         //     zIndex       : 901,
+         //   },
+         //   dragMaxX       : undefined,
+         //   dragMaxY       : undefined,
+         //   dragMinX       : undefined,
+         //   dragMinY       : undefined,
+         //   dragPrecisionX : 0,
+         //   dragPrecisionY : 0,
+         //   dragSensitivity: 2,
+         //   groupBy        : undefined,
+         //   guideBox       : {
+         //     default: {
+         //       className: "highcharts-drag-box-default",
+         //       color    : "rgba(0, 0, 0, 0.1)",
+         //       cursor   : "move",
+         //       lineColor: "#888",
+         //       lineWidth: 1,
+         //       zIndex   : 900,
+         //     },
+         //   },
+         //   liveRedraw     : true,
+         // },
+         // edgeColor                : undefined,
+         // edgeWidth                : 1,
+         // enableMouseTracking      : true,
+         events                   : {
+         afterAnimate   : undefined,
+         checkboxClick  : undefined,
+         click          : undefined,
+         hide: function(){updateVisible(this.name, this.visible);},
+         legendItemClick: undefined,
+         mouseOut       : undefined,
+         mouseOver      : undefined,
+         show: function(){updateVisible(this.name, this.visible);},
+         },
+         // findNearestPointBy       : "x",
+         // getExtremesFromAll       : false,
+         // grouping                 : true,
+         // groupPadding             : 0.2,
+         // groupZPadding            : 1,
+         // id                       : undefined,
+         // inactiveOtherPoints      : false,
+         // includeInDataExport      : undefined,
+         // index                    : undefined,
+         // keys                     : undefined,
+         // label                    : {
+         //   boxesToAvoid              : undefined,
+         //   connectorAllowed          : false,
+         //   connectorNeighbourDistance: 24,
+         //   enabled                   : true,
+         //   format                    : undefined,
+         //   formatter                 : undefined,
+         //   maxFontSize               : null,
+         //   minFontSize               : null,
+         //   onArea                    : null,
+         //   style                     : {
+         //     fontSize  : "0.8em",
+         //     fontWeight: "bold",
+         //   },
+         //   useHTML                   : false,
+         // },
+         // legendIndex              : undefined,
+         // legendSymbol             : "rectangle",
+         // linkedTo                 : undefined,
+         // maxPointWidth            : undefined,
+         // minPointLength           : 0,
+         // name                     : undefined,
+         // negativeColor            : undefined, // onPoint:{...}
+         // opacity                  : 1,
+         point                    : {
+         events: {
+         click    : console.log('series.point.events.click...'),
+         // drag     : undefined,
+         // dragStart: undefined,
+         // drop     : undefined,
+         // mouseOut : undefined,
+         // mouseOver: undefined,
+         // remove   : undefined,
+         select   : console.log('series.point.events.select...'),
+         // unselect : undefined,
+         // update   : undefined,
+         },
+         },
+         // pointDescriptionFormat   : undefined,
+         // pointDescriptionFormatter: undefined,
+         // pointInterval            : 1,
+         // pointIntervalUnit        : undefined,
+         // pointPadding             : 0.1,
+         // pointPlacement           : undefined,
+         // pointRange               : null,
+         // pointStart               : 0,
+         // pointWidth               : undefined,
+         // relativeXValue           : false,
+         // selected                 : false,
+         // shadow                   : false,
+         // showCheckbox             : false,
+         // showInLegend             : undefined,
+         // skipKeyboardNavigation   : undefined,
+         // softThreshold            : true,
+         // sonification: {...}
+         // stack                    : undefined,
+         // stacking                 : undefined,
+         // states                   : {
+         //   hover   : {
+         //     animation  : {
+         //       duration: 150,
+         //     },
+         //     borderColor: undefined,
+         //     brightness : 0.1,
+         //     color      : undefined,
+         //     enabled    : true,
+         //   },
+         //   inactive: {
+         //     animation: {
+         //       duration: 150,
+         //     },
+         //     enabled  : true,
+         //     opacity  : 0.2,
+         //   },
+         //   normal  : {
+         //     animation: true,
+         //   },
+         //   select  : {
+         //     animation  : {
+         //       duration: 0,
+         //     },
+         //     borderColor: "#000000",
+         //     color      : "#cccccc",
+         //     enabled    : true,
+         //   },
+         // },
+         // stickyTracking           : false,
+         // threshold                : 0,
+         // tooltip                  : {
+         //   clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         //   dateTimeLabelFormats: {
+         //     day        : "%A, %e %b %Y",
+         //     hour       : "%A, %e %b, %H:%M",
+         //     millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //     minute     : "%A, %e %b, %H:%M",
+         //     month      : "%B %Y",
+         //     second     : "%A, %e %b, %H:%M:%S",
+         //     week       : "Week from %A, %e %b %Y",
+         //     year       : "%Y",
+         //   },
+         //   distance            : 6,
+         //   followPointer       : false,
+         //   followTouchMove     : true,
+         //   footerFormat        : "",
+         //   format              : undefined,
+         //   headerFormat        : undefined,
+         //   nullFormat          : undefined,
+         //   nullFormatter       : undefined,
+         //   pointFormat         : undefined,
+         //   pointFormatter      : undefined,
+         //   valueDecimals       : undefined,
+         //   valuePrefix         : undefined,
+         //   valueSuffix         : undefined,
+         //   xDateFormat         : undefined,
+         // },
+         // turboThreshold           : 1000, // type:undefined,
+         // visible                  : true,
+         // xAxis                    : 0,
+         // yAxis                    : 0,
+         // zIndex                   : undefined,
+         // zoneAxis                 : "y",
+         // zones                    : [{
+         //   className: undefined,
+         //   color    : undefined,
+         //   dashStyle: undefined,
+         //   fillColor: undefined,
+         //   value    : undefined,
+         // }],
+         },
+         ],
+         */
+        /*
+         sonification: {...},
+         */
+        /*subtitle: {
+         align:center,
+         floating:false,
+         style: {
+         color:"#666666",
+         fontSize:"0.8em",
+         },
+         text:"",
+         useHTML:false,
+         verticalAlign:undefined,
+         widthAdjust:-44,
+         x:0,
+         y:undefined,
+         },*/
+      // time: {...},
+        /*
+         title      : {
+         align        : "center",
+         floating     : false,
+         margin       : 15,
+         style        : {color     : "#333333", fontWeight: "bold",},
+         text         : "Despesas diárias - Grupo Design",
+         useHTML      : false,
+         verticalAlign: "top",
+         widthAdjust  : -44,
+         x            : 0,
+         // y            : undefined,
+         },
+         */
+        /*
+         tooltip: {
+         // // animation: {...}
+         // backgroundColor     : "#ffffff",
+         // borderColor         : undefined,
+         // borderRadius        : 3,
+         // borderWidth         : undefined,
+         // className           : undefined,
+         // clusterFormat       : "Clustered points: {point.clusterPointsAmount}",
+         crosshairs          : true,
+         // dateTimeLabelFormats: {
+         //   day        : "%A, %e %b %Y",
+         //   hour       : "%A, %e %b, %H:%M",
+         //   millisecond: "%A, %e %b, %H:%M:%S.%L",
+         //   minute     : "%A, %e %b, %H:%M",
+         //   month      : "%B %Y",
+         //   second     : "%A, %e %b, %H:%M:%S",
+         //   week       : "Week from %A, %e %b %Y",
+         //   year       : "%Y",
+         // },
+         // distance            : 16,
+         // enabled             : true,
+         // followPointer       : false,
+         // followTouchMove     : true,
+         // footerFormat        : "",
+         // format              : undefined,
+         // formatter           : undefined,
+         headerFormat        : "<h5>{point.x:%d/%m/%Y}</h5><br>",
+         // headerShape         : "callout",
+         // hideDelay           : 500,
+         // nullFormat          : undefined,
+         // nullFormatter       : undefined,
+         // outside             : undefined,
+         // padding             : 8,
+         // pointFormat         : undefined,
+         // pointFormatter      : undefined,
+         // positioner          : undefined,
+         // shadow              : true,
+         // shape               : "callout",
+         shared              : true,
+         // snap                : "10/25",
+         // split               : false,
+         // stickOnContact      : false,
+         // style               : {
+         //   color   : "#333333",
+         //   cursor  : "default",
+         //   fontSize: "0.8em",
+         // },
+         // useHTML             : false,
+         // valueDecimals       : undefined,
+         // valuePrefix         : undefined,
+         // valueSuffix         : undefined,
+         // xDateFormat         : undefined,
+         },
+         */
+        /*
+         xAxis      : [{
+         accessibility         : {
+         description     : undefined,
+         enabled         : undefined,
+         rangeDescription: undefined,
+         },
+         alignTicks            : true,
+         allowDecimals         : undefined,
+         alternateGridColor    : undefined,
+         angle                 : 0,
+         breaks                : [{
+         breakSize: 0,
+         from     : undefined,
+         repeat   : 0,
+         to       : undefined,
+         }],
+         categories            : [],
+         ceiling               : undefined,
+         className             : undefined,
+         crosshair             : {
+         className: undefined,
+         color    : "#cccccc",
+         dashStyle: "Solid",
+         snap     : true,
+         width    : 1,
+         zIndex   : 2,
+         },
+         crossing              : undefined,
+         dateTimeLabelFormats  : {
+         day        : {list: undefined, main: "%e %b"},
+         hour       : {list: undefined, main: "%H:%M", range: false},
+         millisecond: {list: undefined, main: "%H:%M:%S.%L", range: false,},
+         minute     : {list: undefined, main: "%H:%M", range: false,},
+         month      : {list: undefined, main: "%b '%y",},
+         second     : {list: undefined, main: "%H:%M:%S", range: false,},
+         week       : {list: undefined, main: "%e %b",},
+         year       : {list: undefined, main: "%Y",},
+         },
+         endOnTick             : false,
+         events                : {
+         afterBreaks     : undefined,
+         afterSetExtremes: undefined,
+         pointBreak      : undefined,
+         pointBreakOut   : undefined,
+         pointInBreak    : undefined,
+         setExtremes     : undefined,
+         },
+         floor                 : undefined,
+         gridLineColor         : "#e6e6e6",
+         gridLineDashStyle     : "Solid",
+         gridLineInterpolation : undefined,
+         gridLineWidth         : 1,
+         gridZIndex            : 1,
+         height                : undefined,
+         id                    : undefined,
+         labels                : {
+         align            : "left",
+         allowOverlap     : false,
+         autoRotation     : undefined,
+         autoRotationLimit: 80,
+         distance         : 15,
+         enabled          : true,
+         format           : "{value:%d/%m/%Y}",
+         formatter        : undefined,
+         maxStaggerLines  : 5,
+         overflow         : "justify",
+         padding          : undefined,
+         position3d       : offset,
+         reserveSpace     : undefined,
+         rotation         : 0,
+         skew3d           : false,
+         staggerLines     : 0,
+         step             : 0,
+         style            : {
+         color   : "#333333",
+         cursor  : "default",
+         fontSize: "0.8em",
+         },
+         useHTML          : false,
+         x                : -20,
+         y                : 20,
+         zIndex           : 7,
+         },
+         left                  : undefined,
+         lineColor             : "#333333",
+         lineWidth             : 1,
+         linkedTo              : undefined,
+         margin                : undefined,
+         max                   : undefined,
+         maxPadding            : 0.01,
+         maxZoom               : undefined,
+         min                   : undefined,
+         minorGridLineColor    : "#f2f2f2",
+         minorGridLineDashStyle: "Solid",
+         minorGridLineWidth    : 1,
+         minorTickColor        : "#999999",
+         minorTickInterval     : undefined,
+         minorTickLength       : 2,
+         minorTickPosition     : outside,
+         minorTicks            : false,
+         minorTicksPerMajor    : 5,
+         minorTickWidth        : 0,
+         minPadding            : 0.01,
+         minRange              : undefined,
+         minTickInterval       : undefined,
+         offset                : undefined,
+         opposite              : false,
+         pane                  : undefined,
+         panningEnabled        : true,
+         plotBands             : [{
+         borderColor : undefined,
+         borderRadius: undefined,
+         borderWidth : 0,
+         className   : undefined,
+         color       : "#e6e9ff",
+         events      : {
+         click    : undefined,
+         mousemove: undefined,
+         mouseout : undefined,
+         mouseover: undefined,
+         },
+         from        : undefined,
+         id          : undefined,
+         label       : {
+         align        : center,
+         allowOverlap : undefined,
+         inside       : true,
+         rotation     : 0,
+         style        : undefined,
+         text         : undefined,
+         textAlign    : undefined,
+         useHTML      : false,
+         verticalAlign: top,
+         x            : undefined,
+         y            : undefined,
+         },
+         to          : undefined,
+         zIndex      : undefined,
+         }],
+         plotLines             : [{
+         className: undefined,
+         color    : "#999999",
+         dashStyle: "Solid",
+         events   : {
+         click    : undefined,
+         mousemove: undefined,
+         mouseout : undefined,
+         mouseover: undefined,
+         },
+         id       : undefined,
+         label    : {
+         align        : left,
+         formatter    : undefined,
+         rotation     : undefined,
+         style        : undefined,
+         text         : undefined,
+         textAlign    : undefined,
+         useHTML      : false,
+         verticalAlign: top,
+         x            : undefined,
+         y            : undefined,
+         },
+         labels   : {
+         clip: false,
+         },
+         value    : undefined,
+         width    : 2,
+         zIndex   : undefined,
+         }],
+         reversed              : undefined,
+         reversedStacks        : false,
+         showEmpty             : true,
+         showFirstLabel        : true,
+         showLastLabel         : undefined,
+         softMax               : undefined,
+         softMin               : undefined,
+         startOfWeek           : 1,
+         startOnTick           : false,
+         tickAmount            : undefined,
+         tickColor             : "#333333",
+         tickInterval          : 7 * (24 * 3600000),
+         tickLength            : 10,
+         tickmarkPlacement     : "between",
+         tickPixelInterval     : 100,
+         tickPosition          : outside,
+         tickPositioner        : undefined,
+         tickPositions         : undefined,
+         tickWidth             : 5,
+         title                 : {
+         align       : "middle",
+         enabled     : true,
+         margin      : undefined,
+         offset      : undefined,
+         position3d  : null,
+         reserveSpace: true,
+         rotation    : undefined,
+         skew3d      : null,
+         style       : {
+         color   : "#666666",
+         fontSize: "0.8em",
+         },
+         text        : "X AXIS Title",
+         textAlign   : undefined,
+         useHTML     : false,
+         x           : 0,
+         y           : 0,
+         },
+         top                   : undefined,
+         type                  : "linear",
+         units                 : undefined,
+         visible               : true,
+         width                 : undefined,
+         zIndex                : 2,
+         zoomEnabled           : true,
+         }],
+         */
+        /*
+         yAxis      : [
+         // left y axis
+         {
+         accessibility         : {
+         description     : undefined,
+         enabled         : undefined,
+         rangeDescription: undefined,
+         },
+         alignTicks            : true,
+         allowDecimals         : undefined,
+         alternateGridColor    : undefined,
+         angle                 : 0,
+         breaks                : [{
+         breakSize: 0,
+         from     : undefined,
+         repeat   : 0,
+         to       : undefined,
+         }],
+         categories            : undefined,
+         ceiling               : undefined,
+         className             : undefined,
+         crosshair             : {
+         className: undefined,
+         color    : "#cccccc",
+         dashStyle: "Solid",
+         snap     : true,
+         width    : 1,
+         zIndex   : 2,
+         },
+         crossing              : undefined,
+         dateTimeLabelFormats  : {
+         day        : {
+         list: undefined,
+         main: "%e %b"
+         },
+         hour       : {
+         list : undefined,
+         main : "%H:%M",
+         range: false
+         },
+         millisecond: {
+         list : undefined,
+         main : "%H:%M:%S.%L",
+         range: false,
+         },
+         minute     : {
+         list : undefined,
+         main : "%H:%M",
+         range: false,
+         },
+         month      : {
+         list: undefined,
+         main: "%b '%y",
+         },
+         second     : {
+         list : undefined,
+         main : "%H:%M:%S",
+         range: false,
+         },
+         week       : {
+         list: undefined,
+         main: "%e %b",
+         },
+         year       : {
+         list: undefined,
+         main: "%Y",
+         },
+         },
+         endOnTick             : true,
+         events                : {
+         afterBreaks     : undefined,
+         afterSetExtremes: undefined,
+         pointBreak      : undefined,
+         pointBreakOut   : undefined,
+         pointInBreak    : undefined,
+         setExtremes     : undefined,
+         },
+         floor                 : undefined,
+         gridLineColor         : "#e6e6e6",
+         gridLineDashStyle     : "Solid",
+         gridLineInterpolation : undefined,
+         gridLineWidth         : 0,
+         gridZIndex            : 1,
+         height                : undefined,
+         id                    : undefined,
+         labels                : {
+         align            : "right",
+         allowOverlap     : false,
+         autoRotation     : undefined,
+         autoRotationLimit: 80,
+         distance         : 15,
+         enabled          : true,
+         format           : undefined,
+         formatter        : undefined,
+         maxStaggerLines  : 5,
+         overflow         : "justify",
+         padding          : undefined,
+         position3d       : offset,
+         reserveSpace     : undefined,
+         rotation         : 0,
+         skew3d           : false,
+         staggerLines     : 0,
+         step             : 0,
+         style            : {
+         color   : "#333333",
+         cursor  : "default",
+         fontSize: "0.8em",
+         },
+         useHTML          : false,
+         x                : - 3,
+         y                : 16,
+         zIndex           : 7,
+         },
+         left                  : undefined,
+         lineColor             : "#333333",
+         lineWidth             : 0,
+         linkedTo              : 0,
+         margin                : undefined,
+         max                   : undefined,
+         maxColor              : "#003399",
+         maxPadding            : 0.05,
+         maxZoom               : undefined,
+         min                   : undefined,
+         minColor              : "#e6ebf5",
+         minorGridLineColor    : "#f2f2f2",
+         minorGridLineDashStyle: "Solid",
+         minorGridLineWidth    : 1,
+         minorTickColor        : "#999999",
+         minorTickInterval     : undefined,
+         minorTickLength       : 2,
+         minorTickPosition     : "outside",
+         minorTicks            : false,
+         minorTicksPerMajor    : 5,
+         minorTickWidth        : 0,
+         minPadding            : 0.05,
+         minRange              : undefined,
+         minTickInterval       : undefined,
+         offset                : undefined,
+         opposite              : false,
+         pane                  : undefined,
+         panningEnabled        : true,
+         plotBands             : [{
+         borderColor : undefined,
+         borderRadius: undefined,
+         borderWidth : 0,
+         className   : undefined,
+         color       : "#e6e9ff",
+         events      : {
+         click    : undefined,
+         mousemove: undefined,
+         mouseout : undefined,
+         mouseover: undefined,
+         },
+         from        : undefined,
+         id          : undefined,
+         innerRadius : undefined,
+         label       : {
+         align        : center,
+         allowOverlap : undefined,
+         inside       : true,
+         rotation     : 0,
+         style        : undefined,
+         text         : undefined,
+         textAlign    : undefined,
+         useHTML      : false,
+         verticalAlign: top,
+         x            : undefined,
+         y            : undefined,
+         },
+         outerRadius : "100%",
+         thickness   : 10,
+         to          : undefined,
+         zIndex      : undefined,
+         }],
+         plotLines             : [{
+         className: undefined,
+         color    : "#999999",
+         dashStyle: "Solid",
+         events   : {
+         click    : undefined,
+         mousemove: undefined,
+         mouseout : undefined,
+         mouseover: undefined,
+         },
+         id       : undefined,
+         label    : {
+         align        : left,
+         formatter    : undefined,
+         rotation     : undefined,
+         style        : undefined,
+         text         : undefined,
+         textAlign    : undefined,
+         useHTML      : false,
+         verticalAlign: top,
+         x            : undefined,
+         y            : undefined,
+         },
+         labels   : {
+         clip: false,
+         },
+         value    : undefined,
+         width    : 2,
+         zIndex   : undefined,
+         }],
+         reversed              : false,
+         reversedStacks        : true,
+         showEmpty             : true,
+         showFirstLabel        : true,
+         showLastLabel         : undefined,
+         softMax               : undefined,
+         softMin               : undefined,
+         stackLabels           : {
+         align          : undefined,
+         allowOverlap   : false,
+         animation      : {
+         defer: undefined,
+         },
+         backgroundColor: undefined,
+         borderColor    : undefined,
+         borderRadius   : 0,
+         borderWidth    : 0,
+         crop           : true,
+         enabled        : false,
+         format         : "{total}",
+         formatter      : undefined,
+         overflow       : justify,
+         rotation       : 0,
+         style          : {
+         color      : "#000000",
+         fontSize   : "0.7em",
+         fontWeight : bold,
+         textOutline: "1px contrast",
+         },
+         textAlign      : undefined,
+         useHTML        : false,
+         verticalAlign  : undefined,
+         x              : undefined,
+         y              : undefined,
+         },
+         stackShadow           : {
+         borderColor: transparent,
+         borderWidth: 0,
+         color      : "#dedede",
+         enabled    : undefined,
+         },
+         startOfWeek           : 1,
+         startOnTick           : true,
+         stops                 : undefined,
+         tickAmount            : undefined,
+         tickColor             : "#333333",
+         tickInterval          : undefined,
+         tickLength            : 10,
+         tickmarkPlacement     : "between",
+         tickPixelInterval     : 72,
+         tickPosition          : "outside",
+         tickPositioner        : undefined,
+         tickPositions         : undefined,
+         tickWidth             : 0,
+         title                 : {
+         //   align       : "middle",
+         enabled: true, //   margin      : 40,
+         //   offset      : undefined,
+         //   position3d  : null,
+         //   reserveSpace: true,
+         //   rotation    : undefined,
+         //   skew3d      : null,
+         style  : {
+         color   : "#666666",
+         fontSize: "0.8em",
+         },
+         text   : "Vr. Apurado", //   textAlign   : undefined,
+         //   useHTML     : false,
+         //   x           : 0,
+         //   y           : 0,
+         },
+         tooltipValueFormat    : undefined,
+         top                   : undefined,
+         type                  : "linear",
+         units                 : undefined,
+         visible               : true,
+         width                 : undefined,
+         zIndex                : 2,
+         zoomEnabled           : true,
+         },
+         // repeat to other axis
+         {...}
+         ],
+         */
+      // zAxis: [{...}],
+      // </editor-fold>//GEN-END:highcharts_definition
+    });
+
+    /** recupera as informações com base nas datas selecionadas */
+    // <editor-fold defaultstate="collapsed" desc="... recuperaDados"> //GEN-BEGIN:recuperaDados
+    var top6 = [], rows = [];
+    if(window.location.search){
+      var _grCat = [], _grDat = [], url = '', p;
+      urlCALL = window.location.href;
+      p = (urlCALL.lastIndexOf('?') ?? urlCALL.length);
+      urlCALL = urlCALL.substring(0, p);
+      $('#start').value = window.location.search.start;
+      $('#end').value = window.location.search.end;
+
+      fetch(`/api/json_GrHC${window.location.search}`)
+        .then(response => response.json())
+        .then(data => {
+          // console.log('trabalhar os dados no gráfico... data:', data)
+          let i = 0, j = 0, k = 0;
+          for(k in data){
+            if( !data.hasOwnProperty(k)) continue;
+            let row = data[k]; //data[k];
+            top6.push({
+              codSbGr: row.codSbGr,
+              name: row.dsc_sub_tip_conta_debito,
+              vr: row.tVr,
+              show: true,
+              k: parseInt('' + k)
+            });
+            _grDat.push({
+              color        : `${grColors[nmColors[i]]}`,
+              data         : [],
+              events       : {
+                hide: function(){updateVisible(this.name, this.visible);},
+                show: function(){updateVisible(this.name, this.visible);},
+              },
+              lineWidth    : 2,
+              marker       : {radius: 4},
+              point        : {
+                events: {
+                  click: function(){
+                    //window.location.href = this.series.options.website;
+                    alert(`series.name:${this.series.name}; X:${new Date(this.x).toISOString()
+                                                                                .split('T')[0]}; Y:${this.y}`);
+                  },
+                },
+              },
+              name         : row.dsc_sub_tip_conta_debito,
+              pointInterval: (7 * 24 * 3600000),
+              type         : "spline",
+              k            : parseInt('' + k)
+            })
+            j = 0;
+            for(const col in row){
+              if(j > 3 && row.hasOwnProperty(col)){
+                if(i === 0) _grCat.push(new Date(col).getTime())
+                _grDat[i].data.push([parseInt(row[col])])
+              }
+              j ++;
+            }
+            i ++;
+          }
+
+          const sorter3 = (sortBy) => (a, b) => a[sortBy] < b[sortBy] ? 1 : - 1;
+          top6 = top6.sort(sorter3('vr'));
+          updateFooterData();
+
+          Highcharts.setOptions({
+            xAxis: {categories: _grCat},
+            title: `Despesas com lançamento entre ${_grCat[0]} e ${_grCat[_grCat.length]}`
+          })
+
+          _grDat.forEach(row => { __chart.addSeries(row) });
+
+          // atualizar o gráfico informando os dados obtidos...
+          __chart.redraw();
+        })
+
+      function updateVisible(serieName, flag){
+        top6.forEach(itn => { if(itn.name === serieName){ itn.show = flag } })
+        updateFooterData();
+      }
+
+      function updateFooterData(){
+        var i = 0, elDS, elVR;
+        [0, 1, 2, 3, 4, 5, 6].forEach(i => {
+          elDS = $(`#top6Ds${i + 1}`, 0, 0, 0, 0).empty().append('');
+          elVR = $(`#top6Vr${i + 1}`, 0, 0, 0, 0).empty().append('---').css({color: '#000'});
+        });
+        i = 0;
+        top6.forEach(itn => {
+          if(i === 6) return;
+          elDS = $(`#top6Ds${i + 1}`, 0, 0, 0, 0).empty().append('');
+          elVR = $(`#top6Vr${i + 1}`, 0, 0, 0, 0).empty().append('---').css({color: '#000'});
+          if(itn.show){
+            // console.log(`top6 ${i+1}:`,itn)
+            elVR
+              .empty()
+              .append(new Intl.NumberFormat('pt-BR', {
+                style   : 'currency',
+                currency: 'BRL'
+              })
+                .format(itn.vr))
+              .css({color: grColors[nmColors[itn.k]]});
+            elDS
+              .empty()
+              .append(itn.name)
+              .css({color: grColors[nmColors[itn.k]]});
+            i ++;
+          }
+        })
+      }
+
+    }
+    // </editor-fold>//GEN-END:recuperaDados
+  });
+</script>

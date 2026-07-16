@@ -1,0 +1,53 @@
+/* Configurações padrão de impressão do Navegador */
+@media print {
+  body {margin: 0;padding: 0;font-family: Arial, sans-serif;font-size: 11px;}
+  @page {  /* Margens físicas do papel (ajuste conforme necessário) */ margin: 20mm 15mm 15mm 15mm;  }
+  /* Cabeçalho que se repetirá em todas as folhas */
+  .header-print {position: fixed;top: 0;left: 0;right: 0;height: 50px;border-bottom: 2px solid #555;display: flex;justify-content: space-between;align-items: center;}
+  .tResum {position: fixed;top: 100px;left: 0;right: 0;height: 50px;border-bottom: 2px solid #555;display: flex;justify-content: space-between;align-items: center;}
+  /* Imagem da logo redimensionada para o cabeçalho */
+  .header-logo {max-height: 80px;width: auto;object-fit: contain;}
+  /* Rodapé decorativo fixo (a numeração real virá do navegador) */
+  .footer-print {position: fixed;bottom: 0;left: 0;right: 0;height: 25px;border-top: 1px solid #bbb;display: flex;justify-content: space-between;align-items: center;font-size: 9px;color: #555;}
+  /* Espaçadores dinâmicos (evitam sobreposição do texto) */
+  .header-space { height: 60px; }
+  .footer-space { height: 35px; }
+  /* Controladores de quebra forçada e prevenção de quebra órfã */
+  .quebra-pagina {page-break-before: always;break-before: page;}
+  .tblStyle tr {page-break-inside: avoid;break-inside: avoid;}
+  .ctnStyle {page-break-inside: avoid;break-inside: avoid;width: 98%;background: yellowgreen;margin-bottom: 30px;box-shadow: 0 4px 10px rgba(0,0,0,0.1);display:grid;align-content: center;padding: 10px;}
+}
+/* Estilos visuais na tela */
+body {margin: 0;padding: 0;background-color: #f1f3f5;font-family: 'Segoe UI', Arial, sans-serif;}
+#fabric-plates-container {display: flex;flex-direction: column;gap: 40px;padding: 20px;}
+/* Bloco de cada Chapa */
+.plate-wrapper {background: white;padding: 20px;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);}
+/* Cabeçalho de Informações */
+.plate-header {display: flex;justify-content: space-between;align-items: center;margin-bottom: 15px;border-bottom: 2px solid #e9ecef;padding-bottom: 10px;}
+.plate-footer {display: flex;justify-content: space-between;align-items: center;margin-bottom: 15px;border-bottom: 2px solid #e9ecef;padding-bottom: 10px;}
+.plate-info {font-size: 16px;font-weight: bold;color: #2b2d42;}
+.counter-badge {background-color: #6c757d;color: white;padding: 4px 8px;border-radius: 20px;font-size: 12px;margin-left: 10px;}
+/* Controles de Zoom */
+.zoom-controls button {background: #3a86ff;color: white;border: none;padding: 8px 14px;margin-left: 5px;border-radius: 4px;cursor: pointer;font-weight: bold;font-size: 13px;}
+.zoom-controls button:hover {background: #00b4d8;}
+/* Área de Rolagem para conter o Zoom */
+.plate-scroll-container {width: 100%;overflow: auto;border: 2px solid #dee2e6;background: #e9ecef;border-radius: 4px;}
+/* Superfície da Chapa */
+.plate {position: relative;background-color: #ffffff;transform-origin: top left;transition: width 0.2s, height 0.2s;}
+/* Peças de Corte */
+.cut-rect {position: absolute;box-sizing: border-box;border: 1px solid rgba(0, 0, 0, 0.2);padding: 8px;font-size: 11px;overflow: hidden;display: flex;flex-direction: column;justify-content: space-between;transition: background-color 0.3s, transform 0.2s;}
+/* Estados da Produção (Cores Semafóricas de Alto Contraste) */
+.producao-badge {padding: 5px;border-radius: 7px; font-size: 22px; border:2px dashed blue}
+.status-pending {background-color: #d68802; /* Vermelho suave */color: #000000;}
+.status-progress {background-color: #87ff6b; /* Amarelo/Laranja de atenção */border: 5px dashed #166000;color: #000000;}
+.status-done {background-color: #007910; /* Verde de sucesso */color: #000000; /*text-decoration: line-through;*/opacity: 0.75;}
+.status-fault {background-color: #ff0000; /* Vermelho de perigo */color: #000000;border: 5px dashed #0022ff; /*text-decoration: darkgreen;*/opacity: 1;}
+.rect-meta {font-size: 9px;text-transform: uppercase;font-weight: bold;margin-top: 4px;opacity: 0.8;}
+.tblStyle {width: 100%;border: 1px;margin-top: 8px; text-align: center; position: relative;padding: 2px;background-color: #aeaeae
+}
+.ctnStyle h2 {font-size: 13px;margin: 8px 0;color: #333;}
+
+/**
+Se o seu PRN for PostScript:gswin32c.exe -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -sOutputFile=saida.pdf arquivo.prn
+Se o seu PRN for PCL:pspcl6.exe -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -sOutputFile=saida.pdf arquivo.prn
+ */
