@@ -1,0 +1,20 @@
+# Default ignored files
+/shelf/
+/workspace.xml
+# Datasource local storage ignored files
+/../../../../../:\##Work\Node.js\app3.2.0\.idea/dataSources/
+/dataSources.local.xml
+# Editor-based HTTP Client requests
+/httpRequests/
+/.idea
+/.svn
+/node_modules
+/public/js/H*hart*
+/public/js/_formio
+/public/admin/imgs/FERRAGENS/
+/*.log
+/*.bak
+/_MonitorScanner/*.exe
+/.MonitorScanner/pendencias.json
+/.MonitorScanner/node_modules/
+/.MonitorScanner/*.html

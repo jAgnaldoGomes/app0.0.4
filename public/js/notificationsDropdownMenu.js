@@ -61,20 +61,20 @@ var
     makeList: function(type=null)   {
       alert(`Exibir a lista de notificações do tipo ${(type??'').toUpperCase()}`);
     },
-};
+  };
 
 // <editor-fold defaultstate="collapsed" desc="... socketIO"> //GEN-BEGIN:socketIO
-socket.on('info_Notification_OK', function(user){
+socket.on('info_Notification_OK', function(payload){
   _l.toast.addToastBaloonMessage(
-    'Acesso de usuário',
+    'Notificação ao usuário',
     'success',
-    `${user.nom_usu.toUpperCase()} efetuou logon no sistema.`,
-    user.avatar,
+    `${payload.user.nom_usu.toUpperCase()}... nova notificação recebida.`,
+    payload.user.avatar,
     null,
     true,
     5000
   );
-  _note.add(user);
+  _note.add(payload);
   _note.makeList();
 });
 // </editor-fold>//GEN-END:socketIO

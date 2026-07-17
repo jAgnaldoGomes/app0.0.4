@@ -98,9 +98,9 @@ module.exports = (io) => {
                   s(true);
                 }
                 else            {
-                  qry = 'INSERT '+'INTO db10_0001.`##sys_session` '+
-                        `SET cod_usu=${req.session.user.cod_usu}, dtIni=SYSDATE(),
-                         session_id='${req.sessionID}', machine_ip='${req.session.user.ip}'`;
+                  qry = `INSERT INTO db10_0001.\`##sys_session\`
+                        SET cod_usu=${req.session.user.cod_usu}, dtIni=SYSDATE(),
+                        session_id='${req.sessionID}', machine_ip='${req.session.user.ip}'`;
                   await
                     pool
                       .executeQuery(qry,null,pvSTR,null)
@@ -116,7 +116,7 @@ module.exports = (io) => {
                           f({error: true, message:'Não foi possível iniciar a sessão...\n\nTente novamente.'});
                         }
                       })
-                      .catch(err => {
+                      .catch(err            => {
                         objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
                         logg.error( `pvSTR_${pvSTR}.${pvNERR+29}`, objErr )
                         f(objErr);
@@ -140,12 +140,11 @@ module.exports = (io) => {
     async logout(user){
       let pvNERR=102000, pvSTR='logout', objErr;
       return new Promise((s, f) => {
-        // console.log('logout.user:', user)
-        var qry = 'UPDATE db10_0001.`##sys_session` '+`SET dtFim=SYSDATE() WHERE aSession = ${user.sessID}`
+        var qry = `UPDATE db10_0001.\`##sys_session\` SET dtFim=SYSDATE() WHERE aSession = ${user.sessID}`
         try       {
           pool
             .executeQuery(qry,null,pvSTR,null)
-            .then( () =>  {
+            .then( ()  => {
               s(true);
             })
             .catch(err => {

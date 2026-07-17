@@ -58,7 +58,7 @@ var usrCount = $( '#usersCount' )[0],
 // <editor-fold defaultstate="collapsed" desc="... socketIO"> //GEN-BEGIN:socketIO
 socket.on('info_Connect_OK', function(user){
   _usr.showMessageLogon(
-    'Acesso de usuário',
+    'Acesso de usuário - [info_Connect_OK]',
     'success',
     `${user.nom_usu.toUpperCase()} efetuou logon no sistema.`,
     user.avatar

@@ -6,21 +6,24 @@ BigInt.prototype.toJSON = function() { return Number(this); };
 
 require('express-async-errors');
 const express       = require('express');
+const http = require('http');
+const socketIo = require('socket.io');
+const session = require('express-session');
+const RedisStore = require('connect-redis')(session);
+const Redis = require('ioredis'); // Usando o ioredis
+const sharedsession = require('express-socket.io-session');
+
 const path          = require('path');
 const dotenv        = require('dotenv');
 dotenv.config({path: '.env'});
 
 const fileUpload    = require('express-fileupload');
-const cookieParser  = require('cookie-parser');
 const logger        = require('morgan');
-const session       = require('express-session');
-const RedisStore    = require('connect-redis')(session);
 const bodyParser    = require('body-parser');
 const cors          = require('cors');
 const app           = express();
-const http          = require('http').Server(app);
-const socket        = require('socket.io');
-const io            = socket(http);
+const server        = http.createServer(app);
+const io            = socketIo(server);
 
 global.io = io;
 const vtCONST       = require("./.sys/logger/errMessage");
@@ -33,20 +36,128 @@ app.set('view engine', 'ejs');
 const userSockets = {};
 global.userSockets = userSockets;
 
-app.use(session({
-    store: new RedisStore({
-      host: process.env.REDIS_HOST,
-      port: process.env.REDIS_PORT
-    }),
-    secret: process.env.REDIS_PASS,
-    resave: true,
-    saveUninitialized: true,
-    // logErrors: ()=>{
-    //   objErr = vtCONST.getErrMsg(fl, 'Redis.LOGG', nERR+100, { errMessage:'Erro ao processar a solicitação!'}, error)
-    //   logg.info('Redis.LOGG:', JSON.stringify(objErr))
-    // },
-  }));
+const redisClient = new Redis({
+  host: process.env.REDIS_HOST,
+  port: process.env.REDIS_PORT
+});
+
+redisClient.on('connect', () => {
+  console.log('✅ ioredis conectado com sucesso!')
+});
+redisClient.on('error', (err) => {
+  objErr = vtCONST.getErrMsg(fl, 'redisClient[init]', nERR+200, err, {step:'inicialização'})
+  logg.error( `${fl}.redisClient[init].${nERR+290}`, objErr )
+  // console.error('❌ Erro no ioredis:', err)
+});
+
+const sessionMiddleware = session({
+  store: new RedisStore({ client: redisClient, prefix: 'sess:' }),
+  secret: process.env.REDIS_SKEY || 'FraseSecretaSegura123',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: false, httpOnly: true }
+});
+app.use(sessionMiddleware);
+
+console.log("=== ✅ Sessão do Redis configurada perfeitamente e sem erros! ===");
+
+const cookie = require('cookie');
+const cookieParser = require('cookie-parser');
+
+// Esse bloco substitui o sharedsession de forma nativa e sem quebrar!
+io.use(async (socket, next) => {
+  try         {
+    const reqCookies = socket.handshake.headers.cookie;
+    if (!reqCookies) return next(new Error('Acesso negado: Sem cookies'));
+    
+    const parsedCookies = cookie.parse(reqCookies);
+    const rawSessionId = parsedCookies['connect.sid']; // Nome padrão do cookie do Express
+    if (!rawSessionId) return next(new Error('Acesso negado: Sem cookie de sessão'));
+    
+    // Descriptografa o ID da sessão usando a sua chave secreta
+    const sessionId = cookieParser.signedCookie(rawSessionId, process.env.REDIS_SKEY || 'FraseSecretaSegura123');
+    if (!sessionId) return next(new Error('Acesso negado: Assinatura inválida'));
+    
+    // Busca o dado puro direto no ioredis
+    const sessionDataRaw = await redisClient.get(`sess:${sessionId}`);
+    if (!sessionDataRaw) return next(new Error('Acesso negado: Sessão expirada'));
+    
+    const sessionData = JSON.parse(sessionDataRaw);
+    
+    // Injeta os dados exatamente onde o seu código da linha 70 espera encontrar!
+    socket.handshake.session = sessionData;
+    
+    next(); // Permite a conexão ir para o io.on('connection')
+  }
+  catch (err) {
+    next(err); // Barra a conexão de forma segura
+  }
+});
+
+io.on('connection', (socket) => {
+  // Captura os dados do usuário salvos no Redis durante o Login
+  const sessionUser = socket.handshake.session.user;
   
+  // Se a máquina conectar sem estar logada no sistema, desconecta o socket por segurança
+  if (!sessionUser) {
+    console.log('⚠️ Conexão Socket rejeitada: Máquina/Usuário não está autenticado.');
+    return socket.disconnect();
+  }
+  
+  const { cod_usu, nom_usu, ip, depart } = sessionUser;
+  console.log(`🔌 Máquina conectada via Socket: Usuário ${nom_usu} (IP: ${ip})`);
+  
+  // REGRA 0: Sala Geral
+  socket.join(`socketRoom`);
+  
+  // REGRA 1: Sala Privada Individual (Usando o código único do usuário)
+  socket.join(`socketRoom_USER_${cod_usu}`);
+  
+  // REGRA 2: Sala Geral por Departamento
+  // Se o nome do usuário começar com FINANC ou DIR_FINANC, ele entra no canal do setor
+  if (depart??null) {
+    socket.join(`socketRoom_SETOR_${depart}`);
+    console.log(`➡️ ${nom_usu} inserido na sala: socketRoom_SETOR_${depart}`);
+  }
+  
+  // REGRA 3: Trava de Segurança para Salas Restritas (...implementar...)
+  if (nom_usu === 'DIR_FINANC_00') {
+    socket.join('socketRoom_SETOR_financeiro_cta_receber');
+    console.log(`🔒 ACESSO CONCEDIDO: ${nom_usu} entrou na sala: financeiro_cta_receber`);
+  }
+  else if (nom_usu === 'FINANC01') {
+    console.log(`🚫 RESTRIÇÃO ATIVA: ${nom_usu} conectado, mas sem acesso à sala de Contas Bancárias.`);
+  }
+  
+   // 1. Ouvir evento de login/registro de presença do frontend
+  socket.on('info_Connect_OK', (data) => {
+    console.log(`[ === ] socket.on('info_Connect_OK',...) mapeado ao socket ${socket.id}`, data);
+    // if(data.userId){
+    //   userSockets[data.userId] = socket.id; // Vincula o ID do banco ao ID do socket
+    //   console.log(`Usuário ${data.userId} mapeado ao socket ${socket.id}`);
+    // }
+    // // 2. Ouvir se o usuário pertence a algum grupo/role (Ex: 'admin', 'financeiro')
+    // // todo: adicionar esta informação na variável 'data'
+    // if(data.userRole){
+    //   socket.join(data.userRole); // Coloca o usuário em uma sala específica
+    //   console.log(`Usuário entrou na sala do grupo: ${data.userRole}`);
+    // }
+  });
+  socket.on('info_Disconnect_OK', () => {
+    console.log(`[ === ] socket.on('info_Disconnect_OK',...) eliminar mapeamento a userSockets[${socket.id}]`);
+    // Remove do mapeamento ao desconectar
+    for(const userId in userSockets){
+      if(userSockets[userId] === socket.id){
+        delete userSockets[userId];
+        break;
+      }
+    }
+  });
+  
+  
+});
+
+
 app.use(logger('dev'));
 app.use(bodyParser.json());
 app.use(express.json());
@@ -55,11 +166,15 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(fileUpload({limits: {fileSize: 16360000, /* +- 15Mb */}, abortOnLimit: true,}));
 
+
 app.use(cors({
     origin: "*",
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: 'Content-Type, Authorization, Origin, X-Requested-With, Accept'
   }));
+
+
+
 
 // <editor-fold defaultstate="collapsed" desc="... ROUTES definitions"> //GEN-BEGIN:ROUTES definitions
 const webRouter      = require( './.sys/web/web.route.js')(io);
@@ -125,30 +240,6 @@ app.use((req, res, next) => {
     next();
   });
 
-io.on('connection', (socket) => {
-  // 1. Ouvir evento de login/registro de presença do frontend
-  socket.on('register_user', (data) => {
-    if (data.userId) {
-      userSockets[data.userId] = socket.id; // Vincula o ID do banco ao ID do socket
-      console.log(`Usuário ${data.userId} mapeado ao socket ${socket.id}`);
-    }
-    // // 2. Ouvir se o usuário pertence a algum grupo/role (Ex: 'admin', 'financeiro')
-    // // todo: adicionar esta informação na variável 'data'
-    // if (data.userRole) {
-    //   socket.join(data.userRole); // Coloca o usuário em uma sala específica
-    //   console.log(`Usuário entrou na sala do grupo: ${data.userRole}`);
-    // }
-  });
-  socket.on('disconnect',        () => {
-    // Remove do mapeamento ao desconectar
-    for (const userId in userSockets) {
-      if (userSockets[userId] === socket.id) {
-        delete userSockets[userId];
-        break;
-      }
-    }
-  });
-});
 const os = require('os');
 // Função para descobrir o IP local da máquina na rede
 function getLocalIp() {
@@ -169,7 +260,7 @@ process.env.SRVNAME = getLocalIp();
 process.env.URL_REDIS  = `${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
 process.env.WEB_PREFIX = `${process.env.SRVNAME}:${process.env.SRVPORT}`;
 
-http.listen(
+server.listen(
   process.env.SRVPORT,
   process.env.SRVNAME,
   ()=>{

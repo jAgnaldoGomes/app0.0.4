@@ -156,14 +156,12 @@ module.exports = (io) => {
     let pvSTR='router.post(/login)', pvNERR=114000;
     // console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}`)
     try       {
-      // const parseIp = (req) => req.headers['x-forwarded-for']?.split(',').shift() || req.socket?.remoteAddress
       let rendERR = (error) => { res.render('admin/login-view', {view:'',error}); };
   
       admin
         .login(req)
         .then(async user => {
           // console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}, user:${JSON.stringify(user)}`)
-          // req.session.user.ip = parseIp(req);
           await admin
             .startSession(req)
             .then( ()  => {
