@@ -2814,7 +2814,7 @@ let
         // return;
       },
       
-      swallAtribuirScanner : async function(obj2Config){
+      swallWizardAtribuirScanner : async function(obj2Config){
         console.log(`swallAtribuirScanner:`, obj2Config)
         // PASSO 1: Exibe o aviso do scanner atrelado à máquina
         // function iniciarWizard() {
@@ -2921,6 +2921,59 @@ let
           console.log('Objeto final gravado e recebido do Socket:', data);
         });
   
+      },
+      
+      swallWizardSendMessage: async function(socket, to){
+  
+        // Configura o Wizard com SweetAlert2
+        const swalWizard = Swal.mixin({
+          confirmButtonText: 'Avançar &rarr;',
+          showCancelButton: true,
+          cancelButtonText: 'Cancelar',
+          progressSteps: ['1', '2']
+        });
+  
+        async function iniciarWizardEnvio(socket) {
+          // Passo 1: Digitar o ID do destinatário
+          let {value: to} = await swalWizard.fire({
+            title           : 'Passo 1: Destinatário',
+            input           : 'text',
+            inputLabel      : 'Digite o ID do usuário que receberá a mensagem:',
+            inputPlaceholder: 'Ex: usuario456',
+            inputValidator  : (value) => {
+              if( !value ) return 'Você precisa digitar um ID!';
+            }
+          });
+    
+          if (!to) return; // Se cancelou no passo 1
+    
+          // Passo 2: Digitar a mensagem
+          const { value: mensagem } = await swalWizard.fire({
+            title: 'Passo 2: Mensagem',
+            input: 'textarea',
+            inputLabel: 'Digite sua mensagem:',
+            inputPlaceholder: 'Escreva algo aqui...',
+            inputValidator: (value) => {
+              if (!value) return 'A mensagem não pode ser vazia!';
+            }
+          });
+    
+          if (mensagem) {
+            // Envia via Socket.io
+            to = `socketRoom_USER_${to}`;
+            console.log(`[ socketMessage ].to: ${to}, msg: ${mensagem}`)
+            socket.emit('sendUserMessage', { to, mensagem });
+      
+            // Feedback de sucesso
+            Swal.fire({
+              icon: 'success',
+              title: 'Mensagem enviada!',
+              text: `Sua mensagem foi enviada para ${to}.`
+            });
+          }
+        }
+        
+        await iniciarWizardEnvio(to);
       }
     },
     // </editor-fold>//GEN-END:SWALL

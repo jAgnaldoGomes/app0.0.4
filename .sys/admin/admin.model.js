@@ -84,14 +84,27 @@ module.exports = (io) => {
       return new Promise(async (s, f) => {
         try       {
           let qry;
-          qry = 'SELECT '+'ts.* FROM db10_0001.`##sys_session` '+`ts WHERE (ts.dtFim is null)
+          qry = `SELECT ts.* FROM db10_0001.\`##sys_session\` ts WHERE (ts.dtFim is null)
           AND (ts.cod_usu=${req.session.user.cod_usu})
           AND (left(ts.dtIni, 10)='${new Date().toISOString().split('T')[0]}')
-          /*AND tss.machine_ip=?*/`;
+          `;
           await
             pool
               .executeQuery(qry,null,pvSTR,null)
               .then(async data => {
+                req.session.user.perms = [];
+                /** buscar as permissões do usuário e colocar na variável req.session.user */
+                qry = `select * from db10_0001.vw_userperms where codUSU=${req.session.user.cod_usu};`
+                await
+                  pool
+                    .executeQuery(qry,null,pvSTR,null)
+                    .then( async uPerms => {
+                      Object.keys(uPerms).forEach( perm => {
+                        console.log(`perm:`, perm)
+                        req.session.user.perms.push({[uPerms[perm].enumds]:{c:uPerms[perm].c,r:uPerms[perm].r,u:uPerms[perm].u,d:uPerms[perm].d,q:uPerms[perm].qry}})
+                      } )
+                    })
+  
                 if (data.length){
                   // já existe uma sessão aberta nesta data...
                   req.session.user.sessID = data[0].aSession

@@ -616,7 +616,7 @@ module.exports = (io) => {
     async Menus_GET(req, res, next){
       let pvSTR='Menus_GET',pvNERR=nERR+24000,objErr;
       await api_MD
-        .Menus_GET()
+        .Menus_GET(req.session.user.cod_usu)
         .then( data => {
           if (data) {
             data = Object.assign({},{success:true},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
@@ -627,12 +627,12 @@ module.exports = (io) => {
             logg.warn( `${fl}.${pvSTR}.${pvNERR+10}`, objErr )
             res.status(200).send(objErr);
           }
-        })
+        } )
         .catch( err => {
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
           logg.error( `${fl}.${pvSTR}.${pvNERR+20}`, objErr )
           res.status(200).send(objErr);
-        })
+        } )
     },
     // </editor-fold>//GEN-END:Menus
   

@@ -161,14 +161,16 @@ module.exports = (io) => {
       admin
         .login(req)
         .then(async user => {
-          // console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}, user:${JSON.stringify(user)}`)
+          console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}, User:${JSON.stringify(user)}, acessou o sistema.`)
+  
+          /** verifica uma possível sessão anterior... */
           await admin
             .startSession(req)
-            .then( ()  => {
-              // console.log(`fl:${fl}::/login; pvSTR:${pvSTR}, sessão inicializada para: ${req.session.user.nom_usu}`)
+            .then( async () => {
+              console.log(`\n================\nfl:${fl}::/login; pvSTR:${pvSTR}, sessão inicializada para: ${req.session.user.nom_usu}\n================\n`)
               res.redirect('/admin')
             })
-            .catch(err => {
+            .catch( err     => {
               console.log(`fl: ${fl}::${pvSTR}, err:`, err)
               logg.error(`=====${pvSTR}=====\n{time:${new Date().getTime()},fl:${fl} ${pvNERR}, nerr:${err.code},serr:${err.msg}`);
               rendERR(err);

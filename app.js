@@ -59,12 +59,9 @@ const sessionMiddleware = session({
 });
 app.use(sessionMiddleware);
 
-console.log("=== ✅ Sessão do Redis configurada perfeitamente e sem erros! ===");
-
 const cookie = require('cookie');
 const cookieParser = require('cookie-parser');
 
-// Esse bloco substitui o sharedsession de forma nativa e sem quebrar!
 io.use(async (socket, next) => {
   try         {
     const reqCookies = socket.handshake.headers.cookie;
@@ -82,12 +79,10 @@ io.use(async (socket, next) => {
     const sessionDataRaw = await redisClient.get(`sess:${sessionId}`);
     if (!sessionDataRaw) return next(new Error('Acesso negado: Sessão expirada'));
     
-    const sessionData = JSON.parse(sessionDataRaw);
-    
     // Injeta os dados exatamente onde o seu código da linha 70 espera encontrar!
-    socket.handshake.session = sessionData;
+    socket.handshake.session = JSON.parse(sessionDataRaw);
     
-    next(); // Permite a conexão ir para o io.on('connection')
+    next();
   }
   catch (err) {
     next(err); // Barra a conexão de forma segura
@@ -97,6 +92,7 @@ io.use(async (socket, next) => {
 io.on('connection', (socket) => {
   // Captura os dados do usuário salvos no Redis durante o Login
   const sessionUser = socket.handshake.session.user;
+  console.log(`🔌🔌🔌🔌 ... sessionUser: `, sessionUser);
   
   // Se a máquina conectar sem estar logada no sistema, desconecta o socket por segurança
   if (!sessionUser) {
@@ -104,22 +100,22 @@ io.on('connection', (socket) => {
     return socket.disconnect();
   }
   
-  const { cod_usu, nom_usu, ip, depart } = sessionUser;
-  console.log(`🔌 Máquina conectada via Socket: Usuário ${nom_usu} (IP: ${ip})`);
+  const { cod_usu, nom_usu } = sessionUser;
   
-  // REGRA 0: Sala Geral
-  socket.join(`socketRoom`);
+  console.log(`🔌 Máquina conectada via Socket: Usuário ${nom_usu}`);
   
   // REGRA 1: Sala Privada Individual (Usando o código único do usuário)
   socket.join(`socketRoom_USER_${cod_usu}`);
-  
+  console.log(`➡️ socketRoom_USER_${cod_usu} [${nom_usu}: 👤 entrou na sala]`);
+  /*
   // REGRA 2: Sala Geral por Departamento
   // Se o nome do usuário começar com FINANC ou DIR_FINANC, ele entra no canal do setor
   if (depart??null) {
     socket.join(`socketRoom_SETOR_${depart}`);
     console.log(`➡️ ${nom_usu} inserido na sala: socketRoom_SETOR_${depart}`);
   }
-  
+  */
+  /*
   // REGRA 3: Trava de Segurança para Salas Restritas (...implementar...)
   if (nom_usu === 'DIR_FINANC_00') {
     socket.join('socketRoom_SETOR_financeiro_cta_receber');
@@ -128,21 +124,15 @@ io.on('connection', (socket) => {
   else if (nom_usu === 'FINANC01') {
     console.log(`🚫 RESTRIÇÃO ATIVA: ${nom_usu} conectado, mas sem acesso à sala de Contas Bancárias.`);
   }
+  */
   
-   // 1. Ouvir evento de login/registro de presença do frontend
-  socket.on('info_Connect_OK', (data) => {
-    console.log(`[ === ] socket.on('info_Connect_OK',...) mapeado ao socket ${socket.id}`, data);
-    // if(data.userId){
-    //   userSockets[data.userId] = socket.id; // Vincula o ID do banco ao ID do socket
-    //   console.log(`Usuário ${data.userId} mapeado ao socket ${socket.id}`);
-    // }
-    // // 2. Ouvir se o usuário pertence a algum grupo/role (Ex: 'admin', 'financeiro')
-    // // todo: adicionar esta informação na variável 'data'
-    // if(data.userRole){
-    //   socket.join(data.userRole); // Coloca o usuário em uma sala específica
-    //   console.log(`Usuário entrou na sala do grupo: ${data.userRole}`);
-    // }
-  });
+  // // todo: adicionar esta informação na variável 'data'
+  // if(data.userRole){
+  //   socket.join(data.userRole); // Coloca o usuário em uma sala específica
+  //   console.log(`Usuário entrou na sala do grupo: ${data.userRole}`);
+  // }
+  
+  // 2. Ouvir evento de logout do frontend ... QUE NÃO FUNCIONOU 202607171835
   socket.on('info_Disconnect_OK', () => {
     console.log(`[ === ] socket.on('info_Disconnect_OK',...) eliminar mapeamento a userSockets[${socket.id}]`);
     // Remove do mapeamento ao desconectar
@@ -154,9 +144,19 @@ io.on('connection', (socket) => {
     }
   });
   
+  // Escuta o evento de envio de mensagem do wizard
+  socket.on('sendUserMessage', (data) => {
+    console.log(`sendUserMessage capturado...\n`, data)
+    const { destinatarioId, mensagem } = data;
+    
+    // Emite a mensagem diretamente para a sala particular do destinatário
+    socket.to(destinatarioId).emit('userMessage', {
+      remetenteId: userId,
+      mensagem: mensagem
+    });
+  });
   
 });
-
 
 app.use(logger('dev'));
 app.use(bodyParser.json());
@@ -165,7 +165,6 @@ app.use(bodyParser.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(fileUpload({limits: {fileSize: 16360000, /* +- 15Mb */}, abortOnLimit: true,}));
-
 
 app.use(cors({
     origin: "*",

@@ -9,7 +9,7 @@ var usrCount = $( '#usersCount' )[0],
         usrLst
           .append(
             $('<a/>', {id: `usr_${oUsr.cod_usu}`, href: "#", class: "dropdown-item"})
-              .on('click', function(){alert(`Enviar uma mensagem para ${oUsr.nom_usu}`)})
+              .on('click', async ()=> { await _l.swall.swallWizardSendMessage(socket) }/*alert(`Enviar uma mensagem para ${oUsr.nom_usu}`)*/)
               .append($('<div/>', {class: "media"})
                 .append($('<img/>', {
                   id   : `user-img3-${oUsr.cod_usu}`,
@@ -86,3 +86,15 @@ socket.on('info_Disconnect', function(user){
 // </editor-fold>//GEN-END:socketIO
 
 _usr.makeList();
+
+socket.on('userMessage', (data) => {
+  Swal.fire({
+    title: `Nova mensagem de ${data.remetenteId}`,
+    text: data.mensagem,
+    icon: 'info',
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 30000
+  });
+});

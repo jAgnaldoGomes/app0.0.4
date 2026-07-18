@@ -346,13 +346,10 @@ module.exports = () => {
     // </editor-fold>//GEN-END:Localização
   
     // <editor-fold defaultstate="collapsed" desc="... Menu"> //GEN-BEGIN:Menu
-    async Menus_GET(){
+    async Menus_GET(codUSU){
       let pvNERR = 416000, pvSTR='Menus_GET', qry;
-      qry=`
-    SELECT vw0.aMnu,vw0.wMnu,vw0.enumds,vw0.enumOBJ,vw0.mMnu,vw0.flxHab,vw0.link,
-           vw0.type,vw0.ObjIdx
-    FROM db10_0001.vw_menus_const vw0 order by 1
-  `;
+      qry=`SELECT enumOBJ,aMnu,wMnu,enumds,mMnu,link,type,perm,c,r,u,d
+    FROM db10_0001.vw_userperms vw0 WHERE vw0.codUSU=${codUSU} order by 1`;
       // console.log(`fl: ${fl}.${pvSTR}, id: ${id}, pID:${pID}, qry:${qry}`)
       return await pool.executeQuery(qry, null, pvSTR, pvNERR)
     },
