@@ -18,7 +18,7 @@ let
   arrRq   = {},
   cfg     = {},
   // </editor-fold>//GEN-END:Variáveis a alterar
-  // <editor-fold defaultstate="collapsed" desc="... Tiny-PopUp-Menu"> //GEN-BEGIN:Tiny-PopUp-Menu
+  // <editor-fold defaultstate="collapsed" desc="... PopUp-Menu"> //GEN-BEGIN:PopUp-Menu
   // TODO: seguir exemplo em _tdPrevCtaDEB
   cMenu = null,
   _pop  = {
@@ -29,7 +29,7 @@ let
       console.log(`oEvt:`, oEvt)
       m0[m0.length] = {content: `Filtrar por: '${cellData}'`, callback: ()=> { $('input.form-control.form-control-sm').val(cellData).focus().click() }};
       m0[m0.length] = '-';
-      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/${oEvt.keys.ctrK?1:2}/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">Exibir Otimização para: ${cellData}</a>` };
+      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/2/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">Otimizar projeto: ${cellData}</a>` };
       switch(oEvt.CellIndex.column??0){
         case 1:
           break
@@ -58,7 +58,7 @@ let
       cMenu.open({ event });
     },
   },
-  // </editor-fold>//GEN-END:Tiny-PopUp-Menu
+  // </editor-fold>//GEN-END:PopUp-Menu
   // <editor-fold defaultstate="collapsed" desc="... Funções a alterar"> //GEN-BEGIN:Funções a alterar
   _fnc    = {
     makeFilter: async function(idDIV='divFiltroDtTB'){
@@ -213,7 +213,7 @@ var _tbDfs     = [],
     1: {
         id        : 'tlvl1', // SEGUIR ESTE PADRÃO "tlvlN", onde N é o índice deste objeto
         title     : `Itens do projeto de Otimização`,
-        data_url  : `${HOST_URL}/otimiza/prj_itn?arrDT=1&isMsAccess=true&pID=`,
+        data_url  : `${HOST_URL}/api/prj_itn?arrDT=1&isMsAccess=true&pID=`,
         style     : 'width:100%;',
         dataKey   : ['cod_otimiza'],
         dataDsc   : '',

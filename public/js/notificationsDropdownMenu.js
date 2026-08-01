@@ -1,6 +1,6 @@
 <!-- Notifications Dropdown Menu -->
 'use strict'
-var
+let
   notesCount0 = $( '#noteCountALL0' )[0],
   noteLst = $( '#lstNotes' ),
   _note = {
@@ -31,7 +31,7 @@ var
       return oNotes.length;
     },
     del     : function(noteID)      {
-      var el = $('#note_' + noteID);
+      let el = $('#note_' + noteID);
       if(el.length){
         el.remove();
         notesCount0.innerHTML = parseInt(notesCount0.innerHTML ?? 0) - 1;

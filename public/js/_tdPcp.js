@@ -17,7 +17,7 @@ let
   arrRq   = {},
   cfg     = {},
   // </editor-fold>//GEN-END:Variáveis a alterar
-  // <editor-fold defaultstate="collapsed" desc="... Tiny-PopUp-Menu"> //GEN-BEGIN:Tiny-PopUp-Menu
+  // <editor-fold defaultstate="collapsed" desc="... PopUp-Menu"> //GEN-BEGIN:PopUp-Menu
   // TODO: seguir exemplo em _tdPrevCtaDEB
   cMenu = null,
   _pop  = {
@@ -25,39 +25,24 @@ let
       let m0=[],
         pX=(event.layerX-((window.innerWidth-310)/2)),
         oEvt = await _l.parseEvent(event, 'contextMenu');
-      console.log(`oEvt:`, oEvt)
+      console.log(`oEvt:`, oEvt, oEvt.keys.ctrK?-3:3)
+      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/-3/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">[-3] Acompanhar Corte de: ${cellData}</a>` };
+      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/3/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">[3] Exibir Mapa de Corte para: ${cellData}</a>` };
+      m0[m0.length] = '-';
       m0[m0.length] = {content: `Filtrar por: '${cellData}'`, callback: ()=> { $('input.form-control.form-control-sm').val(cellData).focus().click() }};
-      m0[m0.length] = '-';
-      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/${oEvt.keys.ctrK?1:oEvt.keys.altK?2:3}/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">Exibir Montagens para: ${cellData}</a>` };
-      switch(oEvt.CellIndex.column??0){
-        case 1:
-          break
-        case 2:
-          m0[m0.length] = '-';
-          let m1 = [];
-          m1.push({content: `Fazer alguma coisa com '${cellData}'`, callback: ()=> { this.popMenuFnc.alert1(td, 'particularidade da célula...') }});
-          m1.push({content: `Filtrar MENOR QUE: '${cellData}'`, callback: ()=> { $('input.form-control.form-control-sm').val(cellData).focus().click() }});
-          m0[m0.length] = {content: `Submenu XYZ`, items: m1};
-          break
-        case 3:
-          break
-      }
-      m0[m0.length] = '-';
       m0[m0.length] = {content: `Remover filtro`, callback: (e)=> { $('input.form-control.form-control-sm').val('').focus().click() }};
       cMenu = new TinyPopupMenu({
         autoclose: true,
         position : TinyPopupMenu.Position.Top,
         margin   : 5,
         offset   : {x: pX, y: 0},
-        // className: '',
-        // arrow    : true,
         stopClick: true,
         menuItems: m0
       })
       cMenu.open({ event });
     },
   },
-  // </editor-fold>//GEN-END:Tiny-PopUp-Menu
+  // </editor-fold>//GEN-END:PopUp-Menu
   // <editor-fold defaultstate="collapsed" desc="... Funções a alterar"> //GEN-BEGIN:Funções a alterar
   _fnc    = {
     makeFilter: async function(idDIV='divFiltroDtTB'){
@@ -104,7 +89,7 @@ let
   
     lst_RightClick: async function(e){
       e.preventDefault();
-      console.log(await _l.parseEvent(e, 'lst_RightClick'))
+      // console.log(await _l.parseEvent(e, 'lst_RightClick'))
       await _pop.contextMenu(e.target, e.target.innerText, null, null, null, e)
     },
   
@@ -215,7 +200,7 @@ var _tbDfs     = [],
               data: 'm2Itens',
               title: "m² Ítens",
               filterable:false,
-              render: function (data, type){return (type === 'display')?data.toFixed(2):data;}
+              render: function (data, type){return (type === 'display')?(data??0).toFixed(2):data;}
             }, req: true, dtTblCol: true,                                       formCtl:{row:2,colClass:"col-sm-4", ctl:{type:'hidden', disabled:true}}
           },
           // </editor-fold>//GEN-END:coluna 4
@@ -400,7 +385,15 @@ $(document).ready(async function(){
 // <editor-fold defaultstate="collapsed" desc="... socket.io"> //GEN-BEGIN:socket.io
 $(async function(){
   'use strict'
-  
+  /**
+   *
+   * ESTE FORMULÁRIO NÃO ATIVA O SCANNER...
+   *
+   * PORTANTO NENHUMA DESTAS MENSAGENS SERÃO PROCESSADAS
+   *
+   * A MENOS QUE SEJA ADICIONADO O ATIVAMENTO AQUI.
+   *
+   */
   socket.on(`info_SCANNER_BcNOTFOUND`, async function(data){
     _l.toast
       .addToastBaloonMessage(
@@ -463,8 +456,14 @@ $(async function(){
       )
   });
   
-  socket.on(`info_SCANNER_KO`, async function(data){
-    console.log(`fl: ${fl}::socket.on('info_SCANNER_KO'); data`, data)
+  /**
+   * implementação de autoresposta de mensagem no socket.io
+   */
+  socket.on(`info_SCANNER_KO`, (data, ack)=>{
+    try {
+      // ... processa os dados do scanner automaticamente ...
+    
+      console.log(`fl: ${fl}::socket.on('info_SCANNER_KO'); data`, data)
     _l.toast
       .addToastBaloonMessage(
         'Erro no Scanner',       // title,
@@ -476,6 +475,14 @@ $(async function(){
         1000,     // delay = 10000
         null, null
       )
+      // Responde ao servidor imediatamente em segundo plano
+      if (typeof ack === 'fn') {
+        ack({ status: 'infoOK', timestamp: Date.now() });
+      }
+      
+    } catch (error) {
+      console.error("Erro ao processar dados");
+    }
     
   });
   

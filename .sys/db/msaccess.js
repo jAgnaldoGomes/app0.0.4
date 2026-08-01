@@ -1,4 +1,8 @@
+const strCnx = `Provider=Microsoft.Jet.OLEDB.4.0;Data Source=${process.env.DB_ESTRUCT};`
+
 /**
+ *
+ *
  This class library theoretically supports all databases that support ADODB connections under the Windows platform.
  You only need to change the database connection string to implement the operation.！
  

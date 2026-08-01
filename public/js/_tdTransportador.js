@@ -18,7 +18,7 @@ let
   arrRq   = {},
   cfg     = {},
   // </editor-fold>//GEN-END:Variáveis a alterar
-  // <editor-fold defaultstate="collapsed" desc="... Tiny-PopUp-Menu"> //GEN-BEGIN:Tiny-PopUp-Menu
+  // <editor-fold defaultstate="collapsed" desc="... PopUp-Menu"> //GEN-BEGIN:PopUp-Menu
   // TODO: seguir exemplo em _tdPrevCtaDEB
   cMenu = null,
   _pop  = {
@@ -58,7 +58,7 @@ let
       }
     }
   },
-  // </editor-fold>//GEN-END:Tiny-PopUp-Menu
+  // </editor-fold>//GEN-END:PopUp-Menu
   // <editor-fold defaultstate="collapsed" desc="... Funções a alterar"> //GEN-BEGIN:Funções a alterar
   _fnc    = {
     makeFilter: async function(idDIV='divFiltroDtTB'){

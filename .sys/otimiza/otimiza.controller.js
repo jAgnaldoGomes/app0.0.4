@@ -2,32 +2,26 @@ module.exports = (io) => {
   'use strict';
   const oMD = require('./otimiza.model.js')(io);
   const vtCONST = require('../logger/errMessage.js');
-  
   const logg = require('../logger/logger.js');
+  
   const fl = __filename.toString().split("\\").slice(-3).join("\\"),
-    pvNERR = 1070000, ioName = 'Pcp';
+    pvNERR = 1070000, ioName = 'OTIMIZA';
   
   return {
-    prj     :{
+    otmz     :{
       create : async function(req, res){
         let objErr, nERR=pvNERR + 10000, pvSTR='create',
           oMsg = {usr: req.session.user.nom_usu},
-          obj  = ({
-            dsc_prj,per_aprov,DT_INI_CALC,
-            HR_INI_CALC,TEMPO_CALC,STATUS,PCS_SEL,
-            PCS_POS,PEDIDOS,BOR_PC_L,BOR_PC_H,
-            PermitirRepNP,ArqPRJ_CC
-          } = req.body)
+          obj  = req.body
         ;
         try       {
-          // logg.info(`${fl}::${pvSTR}; obj: ${JSON.stringify(obj)}`);
-          oMD.prj
+         oMD.otmz
             .create(req, obj)
             .then(data => {
-              obj            = Object.assign({},{cod_ped: data.insertId}, obj)
+              obj            = Object.assign({},{cod_otmz: data.codOTMZ}, obj)
               oMsg.obj       = obj;
               data.cod_usu   = req.session.user.cod_usu;
-              if(data.affectedRows===1){
+              if(data.success){
                 data.obj       = obj
                 io.emit(`info_${ioName}_ADD_OK`, oMsg)
                 res.status(200).send(data);
@@ -42,7 +36,7 @@ module.exports = (io) => {
             .catch(err => {
               objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+200, err, req)
               io.emit(`info_${ioName}_ADD_KO`, objErr )
-              logg.error( `${fl}.${pvSTR}.${nERR+290}`, objErr ) /** Este erro já foi logado na função de execução no BD */
+              logg.error( `${fl}.${pvSTR}.${nERR+290}`, objErr ) // Este erro já foi logado na função de execução no BD
               res.status(200).send(objErr);
             });
         }
@@ -61,7 +55,7 @@ module.exports = (io) => {
           allCols    = (req.query?.ALL_COLS   ?? (req.body?.ALL_COLS   ?? null));
         try{
           // console.log(`${fl}::${pvSTR}:id: ${id}; body: ${JSON.stringify(req.body)}`);
-          oMD.prj
+          oMD.otmz
             .read(id, allCols, isMsAccess)
             .then(data => {
               if (data) {
@@ -101,7 +95,7 @@ module.exports = (io) => {
         ;
         try       {
           // console.log(`${fl}::${pvSTR}:id: ${id}; obj: ${JSON.stringify(obj)}; body: ${JSON.stringify(req.body)}`);
-          oMD.prj
+          oMD.otmz
             .update(obj, id, fUpd)
             .then(data => {
               obj            = Object.assign({},{cod_ped: id}, obj)
@@ -150,7 +144,7 @@ module.exports = (io) => {
         ;
         try       {
           // console.log(`${fl}::${pvSTR}:id: ${id}; obj: ${JSON.stringify(obj)}; body: ${JSON.stringify(req.body)}`)
-          oMD.prj
+          oMD.otmz
             .delete( id, fDel )
             .then(data => {
               obj            = Object.assign({},{cod_ped: id}, obj)
@@ -183,7 +177,7 @@ module.exports = (io) => {
         }
       },
     },
-    prj_itn :{
+    otmz_itn :{
       /**
        * TODO: Falta acertos finais
        * @param req
@@ -202,7 +196,7 @@ module.exports = (io) => {
         ;
         try       {
           // logg.info(`${fl}::${pvSTR}; obj: ${JSON.stringify(obj)}`);
-          oMD.prj_itn
+          oMD.otmz_itn
             .create(req, obj)
             .then(data => {
               obj            = Object.assign({},{cod_ped: data.insertId}, obj)
@@ -248,7 +242,7 @@ module.exports = (io) => {
           allCols    = (req.query?.ALL_COLS   ?? (req.body?.ALL_COLS   ?? null));
         try{
           console.log(`${fl}::${pvSTR}; id: ${id}; pID: ${pID}; body: ${JSON.stringify(req.body)}`);
-          oMD.prj_itn
+          oMD.otmz_itn
             .read(id, pID, allCols, isMsAccess)
             .then(data => {
               if (data) {
@@ -293,7 +287,7 @@ module.exports = (io) => {
         ;
         try       {
           // console.log(`${fl}::${pvSTR}:id: ${id}; obj: ${JSON.stringify(obj)}; body: ${JSON.stringify(req.body)}`);
-          oMD.prj_itn
+          oMD.otmz_itn
             .update(obj, id, fUpd)
             .then(data => {
               obj            = Object.assign({},{cod_ped: id}, obj)
@@ -347,7 +341,7 @@ module.exports = (io) => {
         ;
         try       {
           // console.log(`${fl}::${pvSTR}:id: ${id}; obj: ${JSON.stringify(obj)}; body: ${JSON.stringify(req.body)}`)
-          oMD.prj_itn
+          oMD.otmz_itn
             .delete( id, fDel )
             .then(data => {
               obj            = Object.assign({},{cod_ped: id}, obj)

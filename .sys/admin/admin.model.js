@@ -100,8 +100,11 @@ module.exports = (io) => {
                     .executeQuery(qry,null,pvSTR,null)
                     .then( async uPerms => {
                       Object.keys(uPerms).forEach( perm => {
-                        console.log(`perm:`, perm)
-                        req.session.user.perms.push({[uPerms[perm].enumds]:{c:uPerms[perm].c,r:uPerms[perm].r,u:uPerms[perm].u,d:uPerms[perm].d,q:uPerms[perm].qry}})
+                        req.session.user.perms.push({
+                          perm:uPerms[perm].perm,
+                          isRoom:uPerms[perm].isChatRoom,
+                          [uPerms[perm].enumds]:{c:uPerms[perm].c,r:uPerms[perm].r,u:uPerms[perm].u,d:uPerms[perm].d,q:uPerms[perm].qry}
+                        })
                       } )
                     })
   

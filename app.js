@@ -10,8 +10,7 @@ const http = require('http');
 const socketIo = require('socket.io');
 const session = require('express-session');
 const RedisStore = require('connect-redis')(session);
-const Redis = require('ioredis'); // Usando o ioredis
-const sharedsession = require('express-socket.io-session');
+const Redis = require('ioredis');
 
 const path          = require('path');
 const dotenv        = require('dotenv');
@@ -41,9 +40,9 @@ const redisClient = new Redis({
   port: process.env.REDIS_PORT
 });
 
-redisClient.on('connect', () => {
-  console.log('✅ ioredis conectado com sucesso!')
-});
+// redisClient.on('connect', () => {
+//   console.log('✅ ioredis conectado com sucesso!')
+// });
 redisClient.on('error', (err) => {
   objErr = vtCONST.getErrMsg(fl, 'redisClient[init]', nERR+200, err, {step:'inicialização'})
   logg.error( `${fl}.redisClient[init].${nERR+290}`, objErr )
@@ -90,6 +89,9 @@ io.use(async (socket, next) => {
 });
 
 io.on('connection', (socket) => {
+  
+  socket.join(`sktRoom`);
+  
   // Captura os dados do usuário salvos no Redis durante o Login
   const sessionUser = socket.handshake.session.user;
   console.log(`🔌🔌🔌🔌 ... sessionUser: `, sessionUser);
@@ -100,60 +102,26 @@ io.on('connection', (socket) => {
     return socket.disconnect();
   }
   
-  const { cod_usu, nom_usu } = sessionUser;
-  
-  console.log(`🔌 Máquina conectada via Socket: Usuário ${nom_usu}`);
+  console.log(`🔌 Máquina conectada via Socket: Usuário ${sessionUser.nom_usu}`);
   
   // REGRA 1: Sala Privada Individual (Usando o código único do usuário)
-  socket.join(`socketRoom_USER_${cod_usu}`);
-  console.log(`➡️ socketRoom_USER_${cod_usu} [${nom_usu}: 👤 entrou na sala]`);
-  /*
-  // REGRA 2: Sala Geral por Departamento
-  // Se o nome do usuário começar com FINANC ou DIR_FINANC, ele entra no canal do setor
-  if (depart??null) {
-    socket.join(`socketRoom_SETOR_${depart}`);
-    console.log(`➡️ ${nom_usu} inserido na sala: socketRoom_SETOR_${depart}`);
-  }
-  */
-  /*
-  // REGRA 3: Trava de Segurança para Salas Restritas (...implementar...)
-  if (nom_usu === 'DIR_FINANC_00') {
-    socket.join('socketRoom_SETOR_financeiro_cta_receber');
-    console.log(`🔒 ACESSO CONCEDIDO: ${nom_usu} entrou na sala: financeiro_cta_receber`);
-  }
-  else if (nom_usu === 'FINANC01') {
-    console.log(`🚫 RESTRIÇÃO ATIVA: ${nom_usu} conectado, mas sem acesso à sala de Contas Bancárias.`);
-  }
-  */
+  socket.join(`sktRoom_USER_${sessionUser.cod_usu}`);
+  console.log(`➡️ sktRoom_USER_${sessionUser.cod_usu} [${sessionUser.nom_usu}: 👤 entrou na sala]`);
   
-  // // todo: adicionar esta informação na variável 'data'
-  // if(data.userRole){
-  //   socket.join(data.userRole); // Coloca o usuário em uma sala específica
-  //   console.log(`Usuário entrou na sala do grupo: ${data.userRole}`);
-  // }
+  if (sessionUser.depart??null) {
+    socket.join(`sktRoom_SETOR_${sessionUser.depart}`);
+    console.log(`➡️ ${nom_usu} inserido na sala: sktRoom_SETOR_${sessionUser.depart}`);
+  }
+  
+  // todo: adicionar esta informação na variável 'data'
+  if(sessionUser.userRole??null){
+    socket.join(sessionUser.userRole); // Coloca o usuário em uma sala específica
+    console.log(`➡️ ${nom_usu} inserido na sala: sktRoom_SETOR_${sessionUser.userRole}`);
+  }
   
   // 2. Ouvir evento de logout do frontend ... QUE NÃO FUNCIONOU 202607171835
-  socket.on('info_Disconnect_OK', () => {
-    console.log(`[ === ] socket.on('info_Disconnect_OK',...) eliminar mapeamento a userSockets[${socket.id}]`);
-    // Remove do mapeamento ao desconectar
-    for(const userId in userSockets){
-      if(userSockets[userId] === socket.id){
-        delete userSockets[userId];
-        break;
-      }
-    }
-  });
-  
-  // Escuta o evento de envio de mensagem do wizard
   socket.on('sendUserMessage', (data) => {
-    console.log(`sendUserMessage capturado...\n`, data)
-    const { destinatarioId, mensagem } = data;
-    
-    // Emite a mensagem diretamente para a sala particular do destinatário
-    socket.to(destinatarioId).emit('userMessage', {
-      remetenteId: userId,
-      mensagem: mensagem
-    });
+    console.log(`[ === ] socket.on('sendUserMessage',...):`, data);
   });
   
 });
@@ -172,9 +140,6 @@ app.use(cors({
     allowedHeaders: 'Content-Type, Authorization, Origin, X-Requested-With, Accept'
   }));
 
-
-
-
 // <editor-fold defaultstate="collapsed" desc="... ROUTES definitions"> //GEN-BEGIN:ROUTES definitions
 const webRouter      = require( './.sys/web/web.route.js')(io);
 app.use('/', webRouter);
@@ -184,9 +149,6 @@ app.use('/admin', adminRouter);
 
 const api_Router     = require( './.sys/api/api.route.js')(io);
 app.use('/api', api_Router);
-
-const api_ScannerRt  = require( './.sys/scanner/api.scanner.route.js')(io);
-app.use('/apiScanner', api_ScannerRt);
 
 const formio_Router  = require( './.sys/formio/formio.route.js')(io);
 app.use('/formio', formio_Router);
@@ -273,6 +235,9 @@ server.listen(
     console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/api/packerOtmz/1/18/0/0     /* ok */`);
     console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/api/packerOtmz/2/18/0/0     /* ok */`);
     console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/api/mapaCorte/3/84/0/0      /* ok */`);
+    console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/msgTEST_sktRoom_USER_4   /* ?? */`);
+    console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/msgTEST_sktRoom_USER_1   /* ?? */`);
+    console.log(`📊 Mapa de corte    : http://${process.env.WEB_PREFIX}/msgTEST_sktRoom          /* ?? */`);
   }
 ).on('error', error => console.log(`fl:${fl} http.listen error: ${error}`));
 

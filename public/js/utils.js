@@ -315,11 +315,11 @@ let
         
         /** abre uma childDataTable com a tabela de dados */
         openDetail: async function(tr, e){
-          console.log(`call OPENDETAIL time[${new Date().getTime()}]`)
+          // console.log(`call OPENDETAIL time[${new Date().getTime()}]`)
           // await this.showChildDtTable( e )
           
           let oIDX, rID = tr.attr('id');
-          console.log(`rID: ${rID}`);
+          // console.log(`rID: ${rID}`);
           oIDX = rID.split('_')[0];
           if (oIDX.substr(0,3)==='row') oIDX = '0';
           
@@ -399,7 +399,7 @@ let
             }
             else                     {
   
-              console.log(`fl: ${_f.fl}.fnDtTbl.OPENDETAIL;.......... objDef:`, objDef.tbType)
+              // console.log(`fl: ${_f.fl}.fnDtTbl.OPENDETAIL;.......... objDef:`, objDef.tbType)
               tr.addClass(objDef.tbType)
               switch(objDef.tbType){
                 // <editor-fold defaultstate="collapsed" desc="... childINFO/_TBL"> //GEN-BEGIN:childINFO/_TBL
@@ -754,10 +754,10 @@ let
           let tmpDtTbl = new DataTable(`#${dtTblID}`, dtOptions)
             .on("user-select", async (e, dt, type, cell, originalEvent) => {
               if ( cell.index().column === 0 ){
-                console.log(`originalEvent:`, originalEvent)
+                // console.log(`originalEvent:`, originalEvent)
                 if( originalEvent.currentTarget.classList.contains('tbTypes-control') ){
                   let tr = $(cell.node()).closest('tr');
-                  console.log(`call OPENDETAIL .on("user-select",...) DataTable detail time:[${new Date().getTime()}]`)
+                  // console.log(`call OPENDETAIL .on("user-select",...) DataTable detail time:[${new Date().getTime()}]`)
                   await _f
                     .make.DtTable
                     .openDetail(tr, originalEvent)
@@ -1226,7 +1226,7 @@ let
           url = obj.data_url//.split('?')[0]
           
           url += `${idREG}&ALL_COLS=true${obj.dataLimit?'&limit='+obj.dataLimit:''}`
-          console.log(`fl: ${_f.fl}.GetINFO_Tbl, url::: ${url}`)
+          // console.log(`fl: ${_f.fl}.GetINFO_Tbl, url::: ${url}`)
           await _db
             .fetchData(url)
             .then(async(data)  => {
@@ -1503,7 +1503,7 @@ let
               }
             }
           }
-          console.log('oTHD.childNodes.length:', oTHD.childNodes?.length??'VAZIO')
+          // console.log('oTHD.childNodes.length:', oTHD.childNodes?.length??'VAZIO')
           return oTHD
         },
   
@@ -1754,7 +1754,7 @@ let
       let apiVAL;
       if(typeof el === 'string') el = $(`#${el}`);
       if (el.val()){
-        apiVAL = await _db.fetchData(`https://brasilapi.com.br/api/cep/v1/${el.val()}`);
+        apiVAL = await fetch(`https://brasilapi.com.br/api/cep/v1/${el.val()}`);
         if(apiVAL.service){
           if ($(el).attr('id')==='cep_cliente'){
             // console.log(`cep_fornecedor apiVAL:`,apiVAL)
@@ -1784,7 +1784,7 @@ let
           el.val('')
         }
       }
-      else {
+      else         {
         alert('Informe o CEP.')
       }
     },
@@ -1944,16 +1944,15 @@ let
       }
     },
     
-    parseEPoints: async function(e){
+    parseEPoints: async function(e, findTAG='TR'){
       let trgNv0 = {obj: e.target ?? null, nodeName: e.target?.nodeName ?? null};
-      let trgNv1 = (trgNv0.nodeName === 'TR')
-                   ? null : {obj: trgNv0.parentNode ?? null, nodeName: trgNv0.parentNode?.nodeName ?? null} ;
-      let trgNv2 = (!trgNv1 || trgNv1.nodeName === 'TR')
-                   ? null : {obj: trgNv1.parentNode ?? null, nodeName: trgNv1.parentNode?.nodeName ?? null} ;
-      let trgNv3 = (!trgNv2 || trgNv2.nodeName === 'TR')
-                   ? null : {obj: trgNv2.parentNode ?? null, nodeName: trgNv2.parentNode?.nodeName ?? null} ;
-      let trgNv4 = (!trgNv3 || trgNv3.nodeName === 'TR')
-                   ? null : {obj: trgNv3.parentNode ?? null, nodeName: trgNv3.parentNode?.nodeName ?? null} ;
+      let trgNv1 = (trgNv0.nodeName === findTAG) ? null : {obj: trgNv0.parentNode ?? null, nodeName: trgNv0.parentNode?.nodeName ?? null} ;
+      // let trgNv2 = (!trgNv1 || trgNv2.nodeName === findTAG) ? null : {obj: trgNv1.parentNode ?? null, nodeName: trgNv1.parentNode?.nodeName ?? null} ;
+      // let trgNv3 = (!trgNv2 || trgNv2.nodeName === findTAG) ? null : {obj: trgNv2.parentNode ?? null, nodeName: trgNv2.parentNode?.nodeName ?? null} ;
+      // let trgNv4 = (!trgNv3 || trgNv3.nodeName === findTAG) ? null : {obj: trgNv3.parentNode ?? null, nodeName: trgNv3.parentNode?.nodeName ?? null} ;
+      let trgNv2 = (!trgNv1) ? null : (trgNv1.nodeName === findTAG) ? {obj: trgNv1.parentNode ?? null, nodeName: trgNv1.parentNode?.nodeName ?? null}: null ;
+      let trgNv3 = (!trgNv2) ? null : (trgNv2.nodeName === findTAG) ? {obj: trgNv2.parentNode ?? null, nodeName: trgNv2.parentNode?.nodeName ?? null}: null ;
+      let trgNv4 = (!trgNv3) ? null : (trgNv3.nodeName === findTAG) ? {obj: trgNv3.parentNode ?? null, nodeName: trgNv3.parentNode?.nodeName ?? null}: null ;
       
       return {
         keys    : {
@@ -2003,14 +2002,14 @@ let
         eTrg.CellIndex = eTrg.objTRG?._DT_CellIndex ?? - 1;
   
         eTrg.tr = eTrg.trgNv0.nodeName === par
-                  ? (eTrg.trgNv0.obj) : eTrg.trgNv1.nodeName === par
-                                        ? (eTrg.trgNv1.obj) : eTrg.trgNv2.nodeName === par
-                                                              ? (eTrg.trgNv2.obj) : eTrg.trgNv3.nodeName === par
+                  ? (eTrg.trgNv0.obj) : eTrg.trgNv1?.nodeName??'' === par
+                                        ? (eTrg.trgNv1.obj) : eTrg.trgNv2?.nodeName??'' === par
+                                                              ? (eTrg.trgNv2.obj) : eTrg.trgNv3?.nodeName??'' === par
                                                                                     ? (eTrg.trgNv3.obj) : null;
-        eTrg.tdID    = $(eTrg.tr).attr('id')??null
+        eTrg.id    = $(eTrg.tr).attr('id')??null
         eTrg.srcLVL  = null
-        if (eTrg.tdID){
-          eTrg.arrID   = eTrg.tdID.split(/[-_]/)
+        if (eTrg.id){
+          eTrg.arrID   = eTrg.id.split(/[-_]/)
     
           eTrg.idREG   = eTrg.arrID[1]?parseInt(eTrg.arrID[1]):null
           eTrg.srcITAB = eTrg.arrID[2]?parseInt(eTrg.arrID[2]):null
@@ -2018,8 +2017,8 @@ let
     
           eTrg.oIDX    = eTrg.arrID[0];
           if (eTrg.oIDX==='row') eTrg.oIDX = 0
-          eTrg.srcLVL  = ((eTrg.tdID).substr(0,3)==='row')
-                         ? 0 : ((eTrg.tdID).substr(0,5)==='chTbl')
+          eTrg.srcLVL  = ((eTrg.id).substr(0,3)==='row')
+                         ? 0 : ((eTrg.id).substr(0,5)==='chTbl')
                                ? parseInt(eTrg.oIDX.replace('chTbl','')) : 999
     
         }
@@ -2037,8 +2036,9 @@ let
                                ?'tMaster'
                               :$(eTrg.tr).hasClass('childNONE ')
                                ?'childNONE':null
-  
-      if (_tbDfs??null){
+      let flx = (typeof _tbDfs !== 'undefined' );
+      if (flx) flx = (_tbDfs??null );
+      if (flx){
         if (_tbDfs && (_tbDfs[eTrg.srcLVL]??null)){
           eTrg.rowData = _tbDfs[eTrg.srcLVL].row(eTrg.tr).data();
           eTrg.srcDef = _tblSt[eTrg.srcLVL]
@@ -2626,8 +2626,8 @@ let
        * @param title
        * @param msgType - 'success'|'info'|'warning'|'error'
        * @param body
-       * @param image
-       * @param icon
+       * @param image          //'image path' / {src: 'imagePath', height: 'NNpx', alt: 'imageAlt'}
+       * @param icon           //'icone fa fa
        * @param autohide
        * @param delay
        * @param fncClick
@@ -2665,47 +2665,6 @@ let
           }
         )
       },
-  
-      /**
-       addToastBaloon(
-       * position  : bottomLeft, // [bottomLeft, bottomRight, topLeft, topRight],
-       * fixed     : true,
-       * autohide  : false,
-       * autoremove: true,
-       * delay     : 1000,
-       * fade      : true,
-       * icon      : null,       //'icone fa fa
-       * image     : null,       //'image path' / {src: 'imagePath', height: 'NNpx', alt: 'imageAlt'}
-       * title     : null,
-       * subtitle  : null,
-       * close     : true,
-       * body      : null,
-       * class     : null        // [
-       * *
-       * bg-primary,bg-secondary,bg-success,bg-info,bg-warning,bg-danger,bg-light,bg-dark,bg-wh,bg-transparent,bg-lightblue,bg-navybg-olive,bg-lime,bg-fuchsia,
-       * *
-       * bg-maroon,bg-blue,bg-indigo,bg-purple,bg-pink,bg-red,bg-orange,bg-yellow,bg-green,bg-teal,bg-cyan,bg-gray,bg-gray-dark,bg-gray-light,bg-black,
-       * *
-       * bg-gradient-primary,bg-gradient-secondary,bg-gradient-success,bg-gradient-info,bg-gradient-warning,bg-gradient-danger,bg-gradient-light,bg-gradient-dark,
-       * *
-       * bg-gradient-lightblue,bg-gradient-navy,bg-gradient-olive,bg-gradient-lime,bg-gradient-fuchsia,bg-gradient-maroon,bg-gradient-blue,bg-gradient-indigo,
-       * *
-       * bg-gradient-purple,bg-gradient-pink,bg-gradient-red,bg-gradient-orange,bg-gradient-yellow,bg-gradient-green,bg-gradient-teal,bg-gradient-cyan,
-       * * bg-gradient-white,bg-gradient-gray,bg-gradient-gray-dark,bg-gradient-black]
-       )
-       */
-      addToastBaloon       : function(title, bgclass='bg-primary', body, image, icon, autohide=true, delay=3000, fncClick, fncCloseClick, subtitle, position){
-        let opt = {title:title,class:bgclass,autohide:autohide, delay:delay};
-        if (subtitle) opt.subtitle=subtitle;
-        if (icon) opt.icon=icon;
-        if (image?.src??null) opt.image=image.src;
-        else if (image??null) opt.image=image;
-        if (image?.Height??null) opt.imageHeight=image.Height;
-        if (image?.alt??null) opt.imageAlt=image.alt;
-        if (body) opt.body=body;
-        if (position) opt.position=position;
-        $(document).Toasts('create', opt)
-      },
       
     },
     // </editor-fold>//GEN-END:TOAST
@@ -2714,22 +2673,25 @@ let
     swall :{
       
       addSwallDialog: function(title, body, footer, icon, width, position='center', timer=3000){
-        Swal.fire({
-          title: title,
-          text: '',
-          html: body??'',
-          position: position,
-          width: width,
-          footer: footer ? `<div style="display: flex"><a href="#"><h4>${footer??''}</h4></a></div>`: null,
-          timer: timer,
-          timerProgressBar: true,
-          showConfirmButton: false
-        }).then((result) => {
-          if (result.dismiss === Swal.DismissReason.timer) {
-            // Insira aqui a função para redirecionar ou atualizar a página
-          }
-        })
+        Swal
+          .fire({
+            title: title,
+            text: '',
+            html: body??'',
+            position: position,
+            width: width,
+            footer: footer ? `<div style="display: flex"><a href="#"><h4>${footer??''}</h4></a></div>`: null,
+            timer: timer,
+            timerProgressBar: true,
+            showConfirmButton: false
+          })
+          .then( (result) => {
+            if (result.dismiss === Swal.DismissReason.timer) {
+              // Insira aqui a função para redirecionar ou atualizar a página
+            }
+          })
       },
+      
       /**
        * @param title  - Título da mensagem
        * @param icon   - Tipo de Ícone da mensagem ['success', 'error', 'warning', 'info', 'question]
@@ -2741,18 +2703,111 @@ let
       addSwallMessage      : function(title, body, footer, icon, width, position='center'){
         Swal.fire({
           title,
-          text: body??'',
+          html: body??'',
           icon,
           width,
           position: position,
           footer: footer ? `<div style="display: flex"><a href="#"><h4>${footer??''}</h4></a></div>`: null,
         });
       },
-  
+      
       /**
-       * todo: qual a finalidade do tLevel aqui ???
-       * 25/05/26 20:59
+       * config array{} - configuração da execução da função:
+       *{
+       *    method         // 'STR' => 'POST','GET','PUT','DEL';
+       *    url            // 'STR' => url para execução;
+       *    start_question // 'STR' => questionamento inicial;
+       *    button_text_OK // 'STR' => texto do botão Ok;
+       *    button_text_KO // 'STR' => texto do botão Cancel;
+       *    dialog____icon // 'STR' => 'question','warning','danger','','' todo:verificar os demais;
+       *    dialog___width // 'num' => largura do dialog: Padrão 800px;
+       *    dialog___title // 'STR' => Título para o dialog inicial: Padrão: 'Confirma a execução?';
+       *    action_TitleOK // 'STR' => título para a mensagem de retorno OK da confirmação: Padrão: 'A ação foi executada!';
+       *    action_Text_OK // 'STR' => mensagem de texto para retorno OK da confirmação;
+       *    action_TitleKO // 'STR' => título para a mensagem de retorno KO da confirmação: Padrão: 'Erro interno!';
+       *    action_Text_KO // 'STR' => mensagem de texto para retorno KO da confirmação: Padrão: 'Não foi possível executar a solicitação!<br>Informe o desenvolvedor.';
+       *    action_TitleKO // 'STR' => título para a mensagem de retorno ERRO da confirmação: Padrão: appKEY;
+       *    action_Text_ER // 'STR' => mensagem de texto para retorno ERRO da confirmação: Padrão: 'Mensagem de erro não definida. Informe ao desenvolvedor<br><br>Log gravado.';
+       *    action_TitleKO // 'STR' => título para a mensagem de retorno na negação: Padrão: 'Procedimento cancelado!';
+       *    action_Text_NO // 'STR' => mensagem de texto para retorno na negação: Padrão: 'As informações permanecem como estavam!';
+       *    message_on_end // boolean => exibir mensagem ao finalizar a execução: Padrão: TRUE;
+       *}
+       * arrData           // array => dados para a execução da ação;
+       * timer             // 'num' => tempo de espera: Padrão: 10 segundos;
+       * @returns {Promise<void>}
        */
+      swallQuestionExecute    : async function(config, arrData){
+        let pvSTR = 'swallQuestionExecute', nERR = 987111;
+        console.log(`fl:${fl}, config: ${config}, arrData:`, arrData)
+        const swalAction = Swal.mixin({
+          customClass: {confirmButton: "btn btn-success", cancelButton: "btn btn-danger"},
+          buttonsStyling: false
+        });
+  
+        swalAction
+          .fire({
+            title            : config.dialog___title??`Confirma a execução?`,
+            html             : `<a href='#'><h4>${config.start_question}</h4></a>`,
+            icon             : config.dialog____icon??'question',
+            position         : 'center',
+            width            : config.dialog___width??800,
+            showCancelButton : true,
+            confirmButtonText: `Sim.<br><br>${config.button_text_OK}`,
+            cancelButtonText : `Não!!!<br><br>${config.button_text_KO}!`,
+            reverseButtons   : true,
+            timer            : timer??10000,
+            timerProgressBar : true
+          })
+          .then(async (action) => {
+            let actionOK = action.isConfirmed;
+            if (!actionOK) actionOK = (action.dismiss === Swal.DismissReason.timer)
+            if (actionOK)                                          {
+              return await _l
+                .tasks.ajaxSave(config.method, config.url, arrData)
+                .then( () => {
+                  if(config.message_on_end??true){
+                    swalAction.fire({
+                      title: config.action_TitleOK??"Ação foi executada!",
+                      width: 800,
+                      html : `<h4><a href='#'>${config.action_Text_OK}</a></h4>`,
+                      icon : "success"
+                    });
+                  }
+                  else                           {
+                    swalAction.fire({
+                      title: config.action_TitleKO??"Erro interno!",
+                      width: 800,
+                      html : `<h4><a href='#'>${config.action_Text_KO??'Não foi possível executar a solicitação!<br>Informe o desenvolvedor.'}</a></h4>`,
+                      icon : "info"
+                    });
+              
+                  }
+                })
+                .catch( objCatch => {
+                  // console.log('objCatch:,', objCatch)
+                  swalAction.fire({
+                    title: config.action_TitleER??appKEY,
+                    html : `<div style="background:red;"><br><br>${config.action_TextER??'Mensagem de erro não definida. Informe ao desenvolvedor<br><br>Log gravado.'}<br><br><br></bold></div>`,
+                    text : '',
+                    width: 900,
+                    icon : "error",
+                  });
+                  return false;
+                })
+            }
+            else if (action.dismiss === Swal.DismissReason.cancel) {
+              swalAction.fire({
+                title: config.action_TitleKO??`Procedimento cancelado!`,
+                html : `<a href='#'><h4>${config.action_Text_NO??'As informações permanecem como estavam!'}</h4></a>`,
+                text : '',
+                width: 800,
+                icon : "info",
+              });
+              return false;
+            }
+          });
+        
+      },
       swallWizardDeleteRecord : async function(url, arrData, method){
         // console.log(`fl:${fl}, url: ${url}, method: ${method}, tLevel: ${tLevel}, arrData:`, arrData)
         const swalAction = Swal.mixin({
@@ -2787,12 +2842,21 @@ let
                       icon : "success"
                     });
                   }
+                  else                {
+                    swalAction.fire({
+                      title: "Erro interno!",
+                      width: 800,
+                      html : "<h4><a href='#'>Não foi possível executar a solicitação!<br>Informe o desenvolvedor.</a></h4>",
+                      icon : "info"
+                    });
+                    
+                  }
                 })
                 .catch( objCatch => {
                   // console.log('objCatch:,', objCatch)
                   swalAction.fire({
                     title: appKEY,
-                    html : '<div style="background:red; "><br><br>Erro!... Rota não localizada!<br><br><bold>Solicitação gravada em log.<br><br>Informe ao desenvolvedor.<br><br><br></bold></div>',
+                    html : '<div style="background:red;"><br><br>Erro!... Rota não localizada!<br><br><bold>Solicitação gravada em log.<br><br>Informe ao desenvolvedor.<br><br><br></bold></div>',
                     text : '',
                     width: 900,
                     icon : "error",
@@ -2813,12 +2877,17 @@ let
           });
         // return;
       },
-      
+  
+      /**
+       * ESTA FUNÇÃO ESTÁ SEM USO
+       * @param obj2Config
+       * @returns {Promise<void>}
+       */
       swallWizardAtribuirScanner : async function(obj2Config){
         console.log(`swallAtribuirScanner:`, obj2Config)
         // PASSO 1: Exibe o aviso do scanner atrelado à máquina
-        // function iniciarWizard() {
-          Swal.fire({
+        Swal
+          .fire({
             title: 'Scanner Detectado!',
             text: `Deseja autorizar o scanner de SN: ${obj2Config.snu} para uso na máquina "${obj2Config.maquina}"?`,
             icon: 'warning',
@@ -2827,74 +2896,76 @@ let
             cancelButtonText: 'Não, recusar',
             allowOutsideClick: false,
             allowEscapeKey: false
-          }).then((result) => {
+          })
+          .then((result) => {
             if (result.isConfirmed) {
               solicitarNomeScanner();
             } else if (result.dismiss === Swal.DismissReason.cancel || result.dismiss === Swal.DismissReason.close) {
               notificarNegacao();
             }
           });
-        // }
   
         // PASSO 2: Pede a descrição do scanner mantendo a estrutura aninhada
         function solicitarNomeScanner() {
-          Swal.fire({
-            title: 'Nome do Scanner',
-            input: 'text',
-            inputLabel: `Digite uma descrição para o scanner na máquina ${obj2Config.maquina}:`,
-            inputValue: 'Scanner01',
-            showCancelButton: true,
-            cancelButtonText: 'Cancelar',
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            inputValidator: (value) => {
-              if (!value) {
-                return 'Você precisa digitar um nome!';
-              }
-            },
-            showLoaderOnConfirm: true,
-            preConfirm: async (nomeDigitado) => {
-        
-              // Monta o payload final respeitando estritamente a nova estrutura
-              const payloadEnvio = {...obj2Config,
-                auth: true,
-                nom: nomeDigitado
-              };
-  
-              /** gravar a autorização na base de dados */
-              await
-                fetch(`${HOST_URL}/apiScanner/scannerAUTORIZAR/${payloadEnvio.vid}/${payloadEnvio.pid}/${payloadEnvio.snu}/${payloadEnvio.nom}/${payloadEnvio.maquina}`)
-                  .then( data => {
-                    console.log(`data pós autorização no bd:`, data)
-                    if (data.ok) {
-                      payloadEnvio.auth = true;
-                      return payloadEnvio;
+          Swal
+            .fire({
+              title: 'Nome do Scanner',
+              input: 'text',
+              inputLabel: `Digite uma descrição para o scanner na máquina ${obj2Config.maquina}:`,
+              inputValue: 'Scanner01',
+              showCancelButton: true,
+              cancelButtonText: 'Cancelar',
+              allowOutsideClick: false,
+              allowEscapeKey: false,
+              inputValidator: (value) => {
+                if (!value) {
+                  return 'Você precisa digitar um nome!';
+                }
+              },
+              showLoaderOnConfirm: true,
+              preConfirm: async (nomeDigitado) => {
+          
+                // Monta o payload final respeitando estritamente a nova estrutura
+                const payloadEnvio = {...obj2Config,
+                  auth: true,
+                  nom: nomeDigitado
+                };
+    
+                /** gravar a autorização na base de dados */
+                await
+                  fetch(`${HOST_URL}/api/scanner_AUTORIZA/${payloadEnvio.vid}/${payloadEnvio.pid}/${payloadEnvio.snu}/${payloadEnvio.nom}/${payloadEnvio.maquina}`)
+                    .then( data => {
+                      console.log(`data pós autorização no bd:`, data)
+                      if (data.ok) {
+                        payloadEnvio.auth = true;
+                        return payloadEnvio;
+                      } else {
+                        Swal.showValidationMessage(`Erro no banco: ${data.error}`);
+                        return false;
+                      }
+                    } )
+                    .catch( err => {
+                      console.log(`scanner_AUTORIZA com erro:`, err)
+                    } )
+                /*
+                // Envia para o servidor via Socket.io
+                socket.emit('solicitar_autorizacao_scanner', payloadEnvio);
+          
+                // Aguarda confirmação do banco de dados em tempo real
+                return new Promise((resolve) => {
+                  socket.once('resultado_salvamento', (resposta) => {
+                    if (resposta.success) {
+                      resolve(resposta);
                     } else {
-                      Swal.showValidationMessage(`Erro no banco: ${data.error}`);
-                      return false;
+                      Swal.showValidationMessage(`Erro no banco: ${resposta.error}`);
+                      resolve(false);
                     }
-                  } )
-                  .catch( err => {
-                    console.log(`scannerAUTORIZAR com erro:`, err)
-                  } )
-              /*
-              // Envia para o servidor via Socket.io
-              socket.emit('solicitar_autorizacao_scanner', payloadEnvio);
-        
-              // Aguarda confirmação do banco de dados em tempo real
-              return new Promise((resolve) => {
-                socket.once('resultado_salvamento', (resposta) => {
-                  if (resposta.success) {
-                    resolve(resposta);
-                  } else {
-                    Swal.showValidationMessage(`Erro no banco: ${resposta.error}`);
-                    resolve(false);
-                  }
+                  });
                 });
-              });
-*/
-            }
-          }).then((result) => {
+  */
+              }
+            })
+            .then((result) => {
             if (result.dismiss === Swal.DismissReason.cancel) {
               notificarNegacao();
             }
@@ -2923,57 +2994,67 @@ let
   
       },
       
-      swallWizardSendMessage: async function(socket, to){
-  
+      swallWizardSendMessage: async function(to){
         // Configura o Wizard com SweetAlert2
+        console.log(`Enviar mensagem para: ${to}`)
         const swalWizard = Swal.mixin({
           confirmButtonText: 'Avançar &rarr;',
           showCancelButton: true,
           cancelButtonText: 'Cancelar',
           progressSteps: ['1', '2']
         });
-  
-        async function iniciarWizardEnvio(socket) {
+        if( !to ){
+          console.log(`Informar destinatário: ${to}`)
           // Passo 1: Digitar o ID do destinatário
-          let {value: to} = await swalWizard.fire({
+          let {value: destinatario} = await swalWizard.fire({
             title           : 'Passo 1: Destinatário',
             input           : 'text',
             inputLabel      : 'Digite o ID do usuário que receberá a mensagem:',
             inputPlaceholder: 'Ex: usuario456',
             inputValidator  : (value) => {
-              if( !value ) return 'Você precisa digitar um ID!';
+              if( !value) return 'Você precisa digitar um ID!';
             }
           });
-    
-          if (!to) return; // Se cancelou no passo 1
-    
-          // Passo 2: Digitar a mensagem
-          const { value: mensagem } = await swalWizard.fire({
-            title: 'Passo 2: Mensagem',
-            input: 'textarea',
-            inputLabel: 'Digite sua mensagem:',
-            inputPlaceholder: 'Escreva algo aqui...',
-            inputValidator: (value) => {
-              if (!value) return 'A mensagem não pode ser vazia!';
-            }
-          });
-    
-          if (mensagem) {
-            // Envia via Socket.io
-            to = `socketRoom_USER_${to}`;
-            console.log(`[ socketMessage ].to: ${to}, msg: ${mensagem}`)
-            socket.emit('sendUserMessage', { to, mensagem });
-      
-            // Feedback de sucesso
-            Swal.fire({
-              icon: 'success',
-              title: 'Mensagem enviada!',
-              text: `Sua mensagem foi enviada para ${to}.`
-            });
+        }
+        else destinatario = to
+  
+        if (!destinatario) return; // Se cancelou no passo 1
+        
+        // Passo 2: Digitar a mensagem
+        console.log(`Informar a mensagem para: ${destinatario}`)
+        const { value: mensagem } = await swalWizard.fire({
+          title: 'Passo 2: Mensagem',
+          input: 'textarea',
+          inputLabel: 'Digite sua mensagem:',
+          inputPlaceholder: 'Sua mensagem aqui...',
+          inputValidator: (value) => {
+            if (!value) return 'A mensagem não pode ser vazia!';
           }
+        });
+  
+        if (mensagem) {
+          console.log(`Enviar a mensagem...`)
+          // Envia via Socket.io
+          destinatario = `sktRoom_USER_${destinatario}`;
+          let payload = { remetente: userId, destinatario: destinatario, message: mensagem },
+            url = `${HOST_URL}/api/socketMsgToUSER`;
+  
+          await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+          })
+            .then((ret)=>{console.log(`ret do fetch:`, ret)})
+          
+          // Feedback de sucesso
+          Swal.fire({
+            icon: 'success',
+            title: 'Mensagem enviada!',
+            text: `Sua mensagem foi enviada para ${destinatario}.`
+          });
+          
         }
         
-        await iniciarWizardEnvio(to);
       }
     },
     // </editor-fold>//GEN-END:SWALL

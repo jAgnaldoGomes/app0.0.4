@@ -1,6 +1,6 @@
 <!-- Messages Dropdown Menu -->
 'use strict'
-var usrCount = $( '#usersCount' )[0],
+let usrCount = $( '#usersCount' )[0],
   usrLst = $( '#lstUsers' ),
   _usr={
     add     : function(oUsr)   {
@@ -9,7 +9,7 @@ var usrCount = $( '#usersCount' )[0],
         usrLst
           .append(
             $('<a/>', {id: `usr_${oUsr.cod_usu}`, href: "#", class: "dropdown-item"})
-              .on('click', async ()=> { await _l.swall.swallWizardSendMessage(socket) }/*alert(`Enviar uma mensagem para ${oUsr.nom_usu}`)*/)
+              .on('click', async ()=> { await _l.swall.swallWizardSendMessage(oUsr.cod_usu) })
               .append($('<div/>', {class: "media"})
                 .append($('<img/>', {
                   id   : `user-img3-${oUsr.cod_usu}`,
@@ -33,7 +33,7 @@ var usrCount = $( '#usersCount' )[0],
       }
     },
     del     : function(userID) {
-      var el = $('#usr_' + userID);
+      let el = $('#usr_' + userID);
       if(el.length){
         el.remove();
         usrCount.innerHTML = parseInt(usrCount.innerHTML ?? 0) - 1;
@@ -66,6 +66,7 @@ socket.on('info_Connect_OK', function(user){
   _usr.add(user);
   _usr.makeList();
 });
+
 socket.on('info_Connect_KO', function(user){
   _usr.showMessageLogon(
     'Tentativa de logon',
@@ -74,6 +75,7 @@ socket.on('info_Connect_KO', function(user){
     './admin/dist/img/avanone.png'
   )
 });
+
 socket.on('info_Disconnect', function(user){
   _usr.showMessageLogon(
     'Saída de usuário',
@@ -83,18 +85,14 @@ socket.on('info_Disconnect', function(user){
   )
   _usr.del(user.cod_usu);
 });
+
+socket.on('socketMsgToUSER', (data) => {
+  _l.swall.addSwallDialog(
+    `Nova mensagem de ${data.remetente}`,
+    `<div style="background-color: #babaca">${data.message}</div>`,
+    `<a href="#" onclick="_l.swall.swallWizardSendMessage(${data.remetente});"> Responder </a>`,
+    'info', 900, 'top-end', 30000);
+});
 // </editor-fold>//GEN-END:socketIO
 
 _usr.makeList();
-
-socket.on('userMessage', (data) => {
-  Swal.fire({
-    title: `Nova mensagem de ${data.remetenteId}`,
-    text: data.mensagem,
-    icon: 'info',
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 30000
-  });
-});

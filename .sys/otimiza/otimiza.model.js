@@ -1,16 +1,18 @@
 module.exports = (io) => {
   'use strict';
   const pool = require('../db/mariadb.js');
-  // const mdb  = require('../../.sys/db/msaccess.js');
+  const logg = require('../logger/logger.js');
   
-  const fl = __filename.toString().split("\\").slice(- 3).join("\\"),
+  const
+    fl = __filename.toString().split("\\").slice(- 3).join("\\"),
     pvNERR = 1071000;
+  
   const strCnx = `Provider=Microsoft.Jet.OLEDB.4.0;Data Source=${process.env.DB_ESTRUCT};`
   
   return {
-    prj     :{
-      async create(obj){
-        let nERR = pvNERR + 1000, pvSTR='Create', objErr,
+    otmz     :{
+      async create(req, obj){
+        let nERR = pvNERR + 1000, pvSTR='Create', objErr, codOTMZ=null, codPED=null,
           qry = `INSERT INTO db10_0010.tb_otmz
                SET dsc_prj = ?, per_aprov = ?, DT_INI_CALC = ?, HR_INI_CALC = ?,
                    TEMPO_CALC = ?, STATUS = ?, PCS_SEL = ?, PCS_POS = ?,
@@ -20,17 +22,26 @@ module.exports = (io) => {
                    obj.TEMPO_CALC, obj.STATUS, obj.PCS_SEL, obj.PCS_POS,
                    obj.PEDIDOS, obj.BOR_PC_L, obj.BOR_PC_H, obj.PermitirRepNP,
                    obj.ArqPRJ_CC];
-        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
-        await
+        // console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}`)
+        return await
           pool
             .executeQuery(qry, param, pvSTR, nERR)
             .then( async data => {
-              let iVal = parseInt(''+data.affectedRows); data.affectedRows = iVal; iVal = parseInt(''+data.insertId); data.insertId = iVal;
+              codOTMZ = data.insertId;
               qry = `INSERT INTO db10_0010.tb_ped
                          SET cod_otmz = ?, num_ped = ?, dat_ped = ?, campo1 = ?, campo10 = ?`;
-              let nomUsu = userNom??'VERIFICAR USER_CREATE_PCP';
-              let param = [data.insertId, obj.PEDIDOS, obj.DT_INI_CALC, obj.dsc_prj, nomUsu ];
-              return await pool.executeQuery(qry, param, pvSTR, nERR);
+              let nomUsu = req.session.user.nom_usu??'VERIFICAR USER_CREATE_PCP';
+              let param = [codOTMZ, obj.PEDIDOS, obj.DT_INI_CALC, obj.dsc_prj, nomUsu ];
+              return await
+                pool
+                  .executeQuery(qry, param, pvSTR, nERR).then( (data)=>{
+                    codPED = data.insertId;
+                    return {success:true, codOTMZ:codOTMZ, codPED:codPED};
+                  }).catch( err => {
+                  return err
+                  });
+            }).catch( err => {
+              console.log(`err OTMZ:`, err)
             });
       },
   
@@ -64,10 +75,7 @@ module.exports = (io) => {
         if (isMsAccess){
           try       {
             // let mdb = require('../../.sys/db/msaccess.js');
-            // await mdb.query(qry).then( data => {
-            //   console.log(`msAccess.data:`, data)
-            //   return {data: data}
-            // });
+            // await mdb.query(qry).then( data => { console.log(`msAccess.data:`, data); return {data: data}; });
             let adodb = require('node-adodb-extended')
             let mdb   = adodb.open(strCnx);
             return await mdb.query(qry);
@@ -94,7 +102,7 @@ module.exports = (io) => {
         return await pool.executeQuery(qry, null, pvSTR, nERR, false, fDel);
       },
     },
-    prj_itn : {
+    otmz_itn : {
       async create(obj){
         let nERR = pvNERR + 1000, pvSTR='Create', objErr,
           qry = `INSERT INTO db10_0010.tb_otmz
@@ -141,11 +149,6 @@ module.exports = (io) => {
         console.log(`fl: ${fl}.read isMsAccess: ${isMsAccess}, qry:`, qry)
         if (isMsAccess){
           try       {
-            // let mdb = require('../../.sys/db/msaccess.js');
-            // await mdb.query(qry).then( data => {
-            //   console.log(`msAccess.data:`, data)
-            //   return {data: data}
-            // });
             let adodb = require('node-adodb-extended')
             let mdb   = adodb.open(strCnx);
             return await mdb.query(qry);

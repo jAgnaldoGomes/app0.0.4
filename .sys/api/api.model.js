@@ -371,6 +371,274 @@ module.exports = () => {
     },
     // </editor-fold>//GEN-END:OrdemCompra
     
+    // <editor-fold defaultstate="collapsed" desc="... OTIMIZAÇÃO"> //GEN-BEGIN:OTIMIZAÇÃO
+    mat      : {
+      
+      async create(req){
+        let pvNERR = 416000, pvSTR='mat.create', qry,
+          param = [req.body.dsc_mat,req.body.cod_produto];
+        qry=`INSERT INTO db10_0010.tb_mat SET dsc_mat=?, cod_produto=?, wMargin=0, hMargin=0`;
+        console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR)
+      },
+  
+      async read(req){
+        let pvNERR = 416000, pvSTR='mat.read', qry;
+        // console.log(`\n[ . . . ] fl:${fl}.${pvSTR} req.body:`, req.body)
+        qry=`SELECT cod_mat codMat FROM db10_0010.tb_mat WHERE dsc_mat='${req.body.matDSC}' order by 1`;
+        // console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+      
+    },
+    matwh    : {
+      
+      async create(req){
+        let pvNERR = 416000, pvSTR='matwh.create',
+          qry=`INSERT INTO db10_0010.tb_matwh
+              SET st_chp = 1, cod_mat = ${req.params.matCOD},
+                  qtd_chp = 9999, W_mat = ${req.params.matW}, H_mat = ${req.params.matH}`;
+        console.log(`\n[. . . .]fl: ${fl}.${pvSTR}, qry:${qry}, req.params:`, req.params)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+      async read(req){
+        let pvNERR = 416000, pvSTR='matwh.read', qry,
+          { matCOD, matW, matH }= req.params;
+        qry=`SELECT cod_mat_WH codMatWH
+            FROM db10_0010.tb_matwh WHERE cod_mat=${matCOD} and W_mat=${matW} and H_mat=${matH} order by 1`;
+        console.log(`\n[. . . .]fl: ${fl}.${pvSTR}, matCOD: ${matCOD}, W_mat:${matW}, H_mat:${matH}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+      
+    },
+    mont     : {
+      async create(req, obj){
+        let pvNERR = 417000, pvSTR='mont.create', objErr,
+          qry = `INSERT INTO db10_0010.tb_mont SET
+                 cod_otmz = ?, cod_mat_WH = ?, num_mont = ?, qtd_mont = ?, per_aprov = ?, new_nMont = ?`,
+          param = [
+            obj.cod_otmz,
+            obj.cod_mat_WH,
+            obj.num_mont,
+            obj.qtd_mont,
+            obj.per_aprov,
+            obj.new_nMont
+          ];
+        console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR)
+      },
+    
+      async read(id, allCols, isMsAccess=false)       {
+        let pvNERR = 418000, pvSTR='Read', objErr,
+          qry = ``;
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR);
+      },
+    
+      async update(obj, id, fUpd){
+        let pvNERR = 419000, pvSTR='Update', objErr,
+          qry = ``,
+          param = [];
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR, fUpd, false);
+      },
+    
+      async delete(id, fDel){
+        let pvNERR = 420000, pvSTR='Delete', objErr,
+          qry = `DELETE FROM db10_0001.tab_prj WHERE cod_prj=${id}`;
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR, false, fDel);
+      },
+    },
+    mont_itn : {
+      async create(obj){
+        let pvNERR = 421000, pvSTR='Create', objErr,
+          qry = ``,
+          param = [];
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR);
+      },
+    
+      async read(id, pID)       {
+        let pvNERR = 422000, pvSTR='Read', objErr,
+          qry = '';
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR);
+      },
+    
+      async update(obj, id, fUpd){
+        let pvNERR = 423000, pvSTR='Update', objErr,
+          qry = ``,
+          param = [];
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR, fUpd, false);
+      },
+    
+      async delete(id, fDel){
+        let pvNERR = 424000, pvSTR='Delete', objErr,
+          qry = ``;
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR, false, fDel);
+      },
+    },
+    prj      : {
+      async create(obj){
+        let nERR = pvNERR + 1000, pvSTR='Create', objErr,
+          qry = `INSERT INTO db10_0010.tb_otmz
+               SET dsc_prj = ?, per_aprov = ?, DT_INI_CALC = ?, HR_INI_CALC = ?,
+                   TEMPO_CALC = ?, STATUS = ?, PCS_SEL = ?, PCS_POS = ?,
+                   PEDIDOS = ?, BOR_PC_L = ?, BOR_PC_H = ?, PermitirRepNP = ?,
+                   ArqPRJ_CC = ?`,
+          param = [obj.dsc_prj, obj.per_aprov, obj.DT_INI_CALC, obj.HR_INI_CALC,
+                   obj.TEMPO_CALC, obj.STATUS, obj.PCS_SEL, obj.PCS_POS,
+                   obj.PEDIDOS, obj.BOR_PC_L, obj.BOR_PC_H, obj.PermitirRepNP,
+                   obj.ArqPRJ_CC];
+        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        await
+          pool
+            .executeQuery(qry, param, pvSTR, nERR)
+            .then( async data => {
+              let iVal = parseInt(''+data.affectedRows); data.affectedRows = iVal; iVal = parseInt(''+data.insertId); data.insertId = iVal;
+              qry = `INSERT INTO db10_0010.tb_ped
+                         SET cod_otmz = ?, num_ped = ?, dat_ped = ?, campo1 = ?, campo10 = ?`;
+              let nomUsu = userNom??'VERIFICAR USER_CREATE_PCP';
+              let param = [data.insertId, obj.PEDIDOS, obj.DT_INI_CALC, obj.dsc_prj, nomUsu ];
+              return await pool.executeQuery(qry, param, pvSTR, nERR);
+            });
+      },
+    
+      async read(id, allCols, isMsAccess=false)       {
+        let nERR = 425000, pvSTR='Read', objErr,
+          strDT  = (isMsAccess ? `format(tp.dat_criacao,"YYYY-MM-DD")` : `date_format(tp.dat_criacao,'%Y-%m-%d')`)
+                   + `>='${(new Date(new Date() - (90 * (3600000*24)))).toISOString().split('T')[0]}'`, qry = '';
+        if (isMsAccess){
+          qry = `SELECT `+`tp.cod_prj, num_projeto, First(format(tp.dat_criacao,"YYYY-MM-DD")) AS dat_criacao,
+           First(tp.cpo_1) AS cpo_1, count(tpi.cod_projeto) AS QtdItens
+           ${(allCols ? ',First(tp.cpo_2) AS cpo_2,First(tp.cpo_3) AS cpo_3,First(tp.cpo_4) AS cpo_4,' +
+                'First(tp.cpo_5) AS cpo_5,First(tp.cpo_6) AS cpo_6,First(tp.cpo_7) AS cpo_7,' +
+                'First(tp.cpo_8) AS cpo_8,First(tp.cpo_9) AS cpo_9,First(tp.cpo_10) AS cpo_10' :'')}
+          FROM tab_prj AS tp
+          INNER JOIN tab_prj_itn AS tpi on tp.cod_prj=tpi.cod_projeto
+          WHERE ${strDT}${(id ? ' AND tp.cod='+id : '')}
+          GROUP BY tp.cod_prj, tp.num_projeto
+          ORDER BY tp.num_projeto`;
+        }
+        else           {
+          qry = `SELECT cod_prj, num_projeto, dat_criacao, cpo_1, count(tpi.cod_prj) AS QtdItens
+           ${(allCols ? ',cpo_2,cpo_3,cpo_4,cpo_5,cpo_6,cpo_7,cpo_8,cpo_9,cpo_10' :'')}
+          FROM db10_0001.tab_prj AS tp
+          INNER JOIN db10_0001.tab_prj_itn AS tpi on tp.cod_prj=tpi.cod_prj
+          WHERE ${strDT}${(id ? ' AND cod='+id : '')}
+          GROUP BY tp.cod_prj, tp.num_projeto
+          ORDER BY tp.num_projeto`;
+        }
+      
+        console.log(`fl: ${fl}.read isMsAccess: ${isMsAccess}, qry:`, qry)
+        if (isMsAccess){
+          try       {
+            // let mdb = require('../../.sys/db/msaccess.js');
+            // await mdb.query(qry).then( data => {
+            //   console.log(`msAccess.data:`, data)
+            //   return {data: data}
+            // });
+            let adodb = require('node-adodb-extended')
+            let mdb   = adodb.open(strCnx);
+            return await mdb.query(qry);
+          }
+          catch(err){
+            console.log(`msAccess.error:`, err)
+          }
+        }
+        else           {
+          return await pool.executeQuery(qry, null, pvSTR, nERR);
+        }
+      },
+    
+      async update(obj, id, fUpd){
+        let nERR = 426000, pvSTR='Update', objErr,
+          qry = ``,
+          param = [];
+        return await pool.executeQuery(qry, param, pvSTR, nERR, fUpd, false);
+      },
+    
+      async delete(id, fDel){
+        let nERR = 427000, pvSTR='Delete', objErr,
+          qry = `DELETE FROM db10_0001.tab_prj WHERE cod_prj=${id}`;
+        return await pool.executeQuery(qry, null, pvSTR, nERR, false, fDel);
+      },
+    },
+    prj_itn  : {
+      async create(obj){
+        let nERR = 428000, pvSTR='create', objErr,
+          qry = `INSERT INTO db10_0010.tb_peditn
+               SET cod_ped=?,st_item=?,cod_itemCC=?,qtd_item=?,w_item=?,
+                   h_item=?,dsc_item=?,n_ap=?,cod_mat=?,n_pos=?,binary_proc=?`,
+        param = [obj.cod_ped, obj.st_item, obj.cod_itemCC, obj.qtd_item, obj.w_item,
+          obj.h_item, obj.dsc_item, obj.n_ap, obj.cod_mat, obj.n_pos, obj.binary_proc];
+        console.log(`=====\nfl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nparam:`, param)
+        try{
+          return await pool.executeQuery(qry, param, pvSTR, nERR);
+        }
+        catch( err ){
+          console.log(`Erro ao executar instrução:\n${qry},\nparam:`, param)
+        }
+        
+      },
+    
+      async read(id, pID, allCols, isMsAccess=false)       {
+        let nERR = 429000, pvSTR='Read', objErr,
+          qry = '';
+        if (isMsAccess){
+          qry = `SELECT `+`cod_otimiza,cod_projeto AS cod_prj,ord_itn_prj AS ord,
+           lar_itn_osi AS lar,alt_itn_osi AS alt,qtd_itn_osi AS qtd,dsc_itn_osi AS dsc
+          FROM tab_prj_itn AS tpi
+          WHERE ${pID?'cod_projeto='+pID:''} ${pID && id?'AND ':''} ${id?'cod_otimiza='+id:''}
+          ORDER BY cod_projeto, ord_itn_prj`;
+        }
+        else           {
+          qry = `SELECT
+           cod_otimiza,cod_prj,ord_itn_prj AS ord,lar_itn_osi AS lar,
+           alt_itn_osi AS alt,qtd_itn_osi AS qtd,dsc_itn_osi AS dsc
+          FROM db10_0001.tab_prj_itn AS tpi
+          WHERE ${pID?'cod_prj='+pID:''} ${pID && id?'AND ':''} ${id?'cod_otimiza='+id:''}
+          ORDER BY cod_prj, ord_itn_prj`;
+        }
+        console.log(`fl: ${fl}.read isMsAccess: ${isMsAccess}, qry:`, qry)
+        if (isMsAccess){
+          try       {
+            // let mdb = require('../../.sys/db/msaccess.js');
+            // await mdb.query(qry).then( data => {
+            //   console.log(`msAccess.data:`, data)
+            //   return {data: data}
+            // });
+            let adodb = require('node-adodb-extended')
+            let mdb   = adodb.open(strCnx);
+            return await mdb.query(qry);
+          }
+          catch(err){
+            console.log(`msAccess.error:`, err)
+          }
+        }
+        else           {
+          return await pool.executeQuery(qry, null, pvSTR, nERR);
+        }
+      },
+    
+      async update(obj, id, fUpd){
+        let nERR = 430000, pvSTR='Update', objErr,
+          qry = ``,
+          param = [];
+        return await pool.executeQuery(qry, param, pvSTR, nERR, fUpd, false);
+      },
+    
+      async delete(id, fDel){
+        let nERR = 431000, pvSTR='Delete', objErr,
+          qry = ``;
+        return await pool.executeQuery(qry, null, pvSTR, nERR, false, fDel);
+      },
+    },
+    // </editor-fold>//GEN-END:OTIMIZAÇÃO
+    
     // <editor-fold defaultstate="collapsed" desc="... PCP"> //GEN-BEGIN:PCP
     pcp :{
       async create(obj){
@@ -401,36 +669,100 @@ module.exports = () => {
       },
   
       otimiza    : {
-        
         async getCutPlanDefinitions(idPROJ, idMONT, iORDER=1, idPROD=0){
-          let pvNERR = 401000, pvSTR = 'packerOtmz', qry;
+          let pvNERR = 401000, pvSTR = 'getCutPlanDefinitions', qry;
           qry = `select *
                 from db10_0010.vw_itens_para_montagens
                 where cod_ped = ${idPROJ} ${((idMONT??0)>0)?' and idx='+idMONT:''} ${((iORDER??0)>0)?' and iORDER='+iORDER:''}
                 order by cod_ped, idx, iORD, iORDER;`;
-          console.log(`fl: ${fl}.${pvSTR} codPED: ${idPROJ} idMONT: ${idMONT} iORDER: ${iORDER} idPROD: ${idPROD},\nqry: ${qry}`)
+          // console.log(`fl: ${fl}.${pvSTR} codPED: ${idPROJ} idMONT: ${idMONT} iORDER: ${iORDER} idPROD: ${idPROD},\nqry: ${qry}`)
           return await pool.executeQuery(qry, null, pvSTR, pvNERR)
         },
     
-        async getItensToOptimization(idPROJ, idPROD){
-          let pvNERR = 404000, pvSTR = 'packerOtmzV2',
+        async getItensToOptimization(idPROJ, idPROD, isMsAccess=true, whereInlst=null){
+          let pvNERR = 404000, pvSTR = 'getItensToOptimization',
+            qry = ``;
+          const strCnx = `Provider=Microsoft.Jet.OLEDB.4.0;Data Source=${process.env.DB_ESTRUCT};`
+  
+          if(isMsAccess){
+            console.log(`buscar do access...`)
+            qry = `
+            SELECT `+`r.codPRJ, tprj.num_projeto AS numPRJ, tprd.dsc_usual_produto AS mat, r.codIOTM, r.codPRD, r.ordITN,
+            r.width, r.height, r.qtd, r.dscItn, r.dsc, r.codSRCItn, r.dscCompl, r.newORD
+            FROM tab_produto AS tprd INNER JOIN (tab_prj AS tprj INNER JOIN (
+              SELECT q0.codPRJ, q0.codIOTM, q0.codPRD, q0.ordITN, q0.width, q0.height, q0.qtd, q0.dscItn,
+              IIf(q0.p1>0 And q0.p2>q0.p1,Mid(q0.dscItn,1,q0.p1-1),q0.dscItn) AS dsc,
+              IIf(q0.p1>0 And q0.p2>q0.p1,Mid(q0.dscItn,q0.p1+1,q0.p2-q0.p1-1),Null) AS codSRCItn,
+              IIf(q0.p1>0 And q0.p2>q0.p1,Trim(Replace(Mid(q0.dscItn,q0.p2+1),'_',' ')),'') AS dscCompl, 1 AS newORD
+              FROM (
+                SELECT tab_prj_itn.cod_projeto AS codPRJ, tab_prj_itn.cod_otimiza AS codIOTM, tab_prj_itn.cod_produto AS codPRD,
+                tab_prj_itn.ord_itn_prj AS ordITN, tab_prj_itn.lar_itn_osi AS width, tab_prj_itn.alt_itn_osi AS height,
+                tab_prj_itn.qtd_itn_osi AS qtd, tab_prj_itn.dsc_itn_osi AS dscItn,
+                InStr(1,tab_prj_itn.dsc_itn_osi,'{') AS p1,
+                InStr(1,tab_prj_itn.dsc_itn_osi,'}') AS p2
+                FROM tab_prj_itn
+                WHERE tab_prj_itn.cod_projeto = ${idPROJ} ${whereInlst?' AND tab_prj_itn.cod_otimiza in ('+whereInlst+')':''}
+              )  AS q0
+            )  AS r ON tprj.cod_prj = r.codPRJ) ON tprd.cod_produto = r.codPRD order by r.ordITN;`
+          }
+          else          {
+            console.log(`buscar do MariaDB...`)
             qry = `
             with qZ as (
               SELECT @rownum := @rownum + 1 as iORD,
                      @oldPRD := codPRD codPRD, width, height, qtd, dsc, mat, codIOTM, codSRCItn, name, itnOrd
               FROM (SELECT @rownum := 0, @oldPRJ := -1, @oldPRD := -1) r,
-                   (
-                    SELECT width, height, dscCompl name, codSRCItn, codIOTM, newORD itnOrd, dsc, mat, codPRD, qtd
+                (
+                  SELECT r.codPRJ, tprj.num_projeto AS numPRJ, tprd.dsc_usual_produto AS mat, r.codIOTM, r.codPRD, r.ordITN itnOrd,
+                         r.width, r.height, r.qtd, r.dscItn dsc, r.dsc name, r.codSRCItn, r.dscCompl, r.newORD
+                  FROM db10_0001.tab_produto AS tprd INNER JOIN (db10_0001.tab_prj AS tprj INNER JOIN (
+                    SELECT q0.codPRJ, q0.codIOTM, q0.codPRD, q0.ordITN, q0.width, q0.height, q0.qtd, q0.dscItn,
+                           if(q0.p1>0 And q0.p2>q0.p1,Mid(q0.dscItn,1,q0.p1-1),q0.dscItn) AS dsc,
+                           if(q0.p1>0 And q0.p2>q0.p1,Mid(q0.dscItn,q0.p1+1,q0.p2-q0.p1-1),Null) AS codSRCItn,
+                           if(q0.p1>0 And q0.p2>q0.p1,Trim(Replace(Mid(q0.dscItn,q0.p2+1),'_',' ')),'') AS dscCompl, 1 AS newORD
+                    FROM (
+                           SELECT tab_prj_itn.cod_prj AS codPRJ, tab_prj_itn.cod_otimiza AS codIOTM, tab_prj_itn.cod_produto AS codPRD,
+                                  tab_prj_itn.ord_itn_prj AS ordITN, tab_prj_itn.lar_itn_osi AS width, tab_prj_itn.alt_itn_osi AS height,
+                                  tab_prj_itn.qtd_itn_osi AS qtd, tab_prj_itn.dsc_itn_osi AS dscItn,
+                                  locate(tab_prj_itn.dsc_itn_osi,'{') AS p1,
+                                  locate(tab_prj_itn.dsc_itn_osi,'}') AS p2
+                           FROM db10_0001.tab_prj_itn
+                           WHERE tab_prj_itn.cod_prj = ${idPROJ}${whereInlst?' AND tab_prj_itn.cod_otimiza in ('+whereInlst+')':''}
+                         )  AS q0
+                  )  AS r ON tprj.cod_prj = r.codPRJ) ON tprd.cod_produto = r.codPRD
+                    /*SELECT width, height, dscCompl name, codSRCItn, codIOTM, newORD itnOrd, dsc, mat, codPRD, qtd
                     FROM db10_0001.vw_itens_otimizarv2
-                    ${(idPROJ+idPROD)<1?'':'WHERE '}${(idPROJ>0)?'codPRJ='+idPROJ:''}${(idPROJ>0 && idPROD>0)?' and ':''}${(idPROD>0)?'codPRD='+idPROD:''}
+                    ${(idPROJ + idPROD) < 1
+                      ? ''
+                      : 'WHERE '}${(idPROJ > 0)
+                                   ? 'codPRJ=' + idPROJ
+                                   : ''}${(idPROJ > 0 && idPROD > 0)
+                                          ? ' and '
+                                          : ''}${(idPROD > 0)
+                                                 ? 'codPRD=' + idPROD
+                                                 : ''}*/
                     ORDER BY codIOTM, newORD
-                   ) t
-                )
+                ) t
+              )
               SELECT codPRD, codIOTM, iORD, itnOrd, width, height, name, dsc, mat, qtd
               FROM qZ -- WHERE iORD in (64,65,66,67,70,71,72,73,84,85,95,96)
             `;
-          console.log(`fl: ${fl}.${pvSTR} idPROJ: ${idPROJ}, idPROD: ${idPROD},\nqry: ${qry}`)
-          return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+          }
+          // console.log(`fl: ${fl}.${pvSTR} idPROJ: ${idPROJ}, idPROD: ${idPROD},\nqry: ${qry}`)
+          console.log(`fl: ${fl}.read isMsAccess: ${isMsAccess}, qry:`, qry)
+          if (isMsAccess){
+            try       {
+              let adodb = require('node-adodb-extended')
+              let mdb   = adodb.open(strCnx);
+              return await mdb.query(qry);
+            }
+            catch(err){
+              console.log(`msAccess.error:`, err)
+            }
+          }
+          else           {
+            return await pool.executeQuery(qry, null, pvSTR, pvNERR);
+          }
         },
       },
   
@@ -580,6 +912,90 @@ module.exports = () => {
     },
     // </editor-fold>//GEN-END:Proposta
   
+    // <editor-fold defaultstate="collapsed" desc="... SCANNER"> //GEN-BEGIN:SCANNER
+  
+    scanner:{
+    
+      async create(req){
+        let pvNERR = 408000,
+          pvSTR    = 'scanner.create',
+          id       = ( req.body?.time??new Date().getTime() ),
+          param    = [],
+          qry = "UPDATE " + "db10_0010.`##sys_scanners` SET  vid=?, pid=?, snu=?, dsc=? WHERE id=?";
+        param.push(req.body.vid)
+        param.push(req.body.pid)
+        param.push(req.body.snu)
+        param.push(req.body.dsc)
+        if((id??0)>0){ param.push(id); }
+      
+        console.log(`fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR)
+      },
+    
+      async read(userMachine){
+        try{
+          let pvNERR = 406000,
+            pvSTR='scanner.read',
+            qry=`
+          SELECT vid, pid, snu as snu, dsc AS nom
+          FROM db10_0001.\`##sys_scanners\`
+          WHERE flx_ativo=1 AND userMachine='${userMachine}' ORDER BY id`;
+          console.log(`fl: ${fl}.${pvSTR}, userMachine:${userMachine}, qry:${qry}`)
+          return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+        }
+        catch( err ){       return err        }
+      },
+    
+      async autorizar(obj2Config){
+        // Extrai as informações respeitando a nova estrutura do objeto
+        let
+          { maquina, vid, pid, snu, nom } = obj2Config,
+          pvNERR = 508000,
+          pvSTR  = 'scanner.autorizar',
+          qry = `call db10_0001.sp_homologar_scanner( ${vid}, ${pid}, '${snu}', '${nom}', '${maquina}' );`;
+        console.log(`fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      }
+    },
+  
+    producao:{
+    
+      async getCodPedITN(bcRead){
+        console.log(`fl: ${fl}.getCodPedITN bcRead:`, bcRead)
+        let
+          pvNERR = 507000,
+          pvSTR  = 'getCodPedITN',
+          qry    = `SELECT DISTINCT te.cod_peditn*100+tmpi.num_ordem AS codIOTM
+                    FROM (db10_0010.tb_grpetqmnt AS tgem
+                    INNER JOIN db10_0010.tb_etiquetas AS te
+                    ON tgem.codGrpEtqMnt = te.codGrpEtqMnt)
+                    INNER JOIN db10_0010.tb_mont_x_peditn AS tmpi
+                    ON (te.cod_MntxPedItn = tmpi.cod_MntxPedItn)
+                    AND (te.cod_peditn = tmpi.cod_peditn)
+                    AND (tgem.cod_mnt = tmpi.cod_mont)
+                    WHERE CodEtiqueta=${bcRead.CodEtiqueta}`;
+      
+        console.log(`fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+    
+      async update(bcRead){
+        console.log(`fl: ${fl}.producao.update bcRead:`, bcRead)
+        let
+          pvNERR = 508000,
+          pvSTR  = 'producao.update',
+          qry    = `UPDATE db10_0010.tb_processo_item
+                  SET dat_f_real=FROM_UNIXTIME(${bcRead.time/1000} ,'%Y-%m-%d'),
+                      hr_f_real=FROM_UNIXTIME(${bcRead.time/1000}, '%H:%i:%S')
+                  WHERE CodEtiqueta=${bcRead.CodEtiqueta}`;
+      
+        console.log(`fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+    
+    },
+    // </editor-fold>//GEN-END:SCANNER
+    
     // <editor-fold defaultstate="collapsed" desc="... Transportador"> //GEN-BEGIN:Transportador
     async json_TransportadorCarros(id, pID){
       let pvNERR = 409000, pvSTR='json_TransportadorCarros', qry;

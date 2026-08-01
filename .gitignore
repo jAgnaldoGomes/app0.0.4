@@ -16,5 +16,6 @@
 /*.bak
 /_MonitorScanner/*.exe
 /.MonitorScanner/pendencias.json
+/.MonitorScanner/agenteScanner/
 /.MonitorScanner/node_modules/
 /.MonitorScanner/*.html

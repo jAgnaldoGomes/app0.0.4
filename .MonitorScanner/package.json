@@ -7,8 +7,8 @@
     "start:agent": "node agente.js",
     "start:identificar": "node identificar.js",
     "start": "echo \"Error: no test specified\" && exit 1",
-    "makeEXEx32": "pkg agente.js --targets node16-win-x32 --output agenteScanner.exe",
-    "makeEXEx64": "pkg agente.js --targets node16-win-x64 --output agenteScanner.exe"
+    "makeEXEx32": "pkg agente.js --targets node16-win32 --output ./agenteScanner/agenteScanner_x32.exe",
+    "makeEXEx64": "pkg agente.js --targets node16-win-x64 --output ./agenteScanner/agenteScanner_x64.exe"
   },
   "keywords": [],
   "author": "",
@@ -20,5 +20,11 @@
     "node-hid": "^3.3.0",
     "node-notifier": "^10.0.1",
     "socket.io-client": "^4.8.3"
+  },
+  "pkg": {
+    "assets": [
+      "node_modules/node-hid/build/Release/*.node",
+      "node_modules/node-hid/prebuilds/**/*"
+    ]
   }
 }

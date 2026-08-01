@@ -1,4 +1,4 @@
-module.exports = (io) => {
+module.exports = function(io, redisClient) { // 💡 Ajustado aqui para receber ambos
   
   let admin     = require('./admin.model.js')(io);
   
@@ -12,19 +12,19 @@ module.exports = (io) => {
   router.use( async (req, res, next)            => {
     const pvNERR=110000, pvSTR='/admin/';
     try       {
+      // 1. Se NÃO está na página de login e NÃO tem sessão ativa, joga para o Login
       if(['/login'].indexOf(req.url) === - 1 && (req.session && !req.session.user)){
         console.log(`redirecionando para /admin/login...`)
-        res.redirect('/admin/login');
+        return res.redirect('/admin/login');
       }
-      else if(['/logout'].indexOf(req.url) > - 1 && (req.session && req.session.user)){
-        await admin.logout(req.session.user)
-        /** encerrando a sessão do usuário */
-        io.emit('info_Disconnect', req.session.user);
-        delete req.session.user;
-        res.redirect('/admin/login');
+      // 2. Se o usuário acessou o endereço de sair, apenas deixa o fluxo seguir ("next")
+      // A rota router.get('/logout') logo abaixo vai tratar toda a limpeza de forma isolada!
+      else if(['/logout'].indexOf(req.url) > - 1){
+        return next();
       }
+    
+      // 3. Usuário autenticado acessando qualquer outra página interna
       else{
-        // logg.info(`=====${pvSTR}=====\n{fl:"${fl}",fnc:"middleware",req:{query:{start:${req.query.start??'noInfo'}, end:${req.query.end??'noInfo'}}, msg:"api respondendo ao endereço ${req.url}"}`);
         next();
       }
     }
@@ -161,13 +161,13 @@ module.exports = (io) => {
       admin
         .login(req)
         .then(async user => {
-          console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}, User:${JSON.stringify(user)}, acessou o sistema.`)
+          // console.log(`fl:${fl}::${pvSTR}; pvSTR:${pvSTR}, User:${JSON.stringify(user)}, acessou o sistema.`)
   
           /** verifica uma possível sessão anterior... */
           await admin
             .startSession(req)
             .then( async () => {
-              console.log(`\n================\nfl:${fl}::/login; pvSTR:${pvSTR}, sessão inicializada para: ${req.session.user.nom_usu}\n================\n`)
+              // console.log(`\n================\nfl:${fl}::/login; pvSTR:${pvSTR}, sessão inicializada para: ${req.session.user.nom_usu}\n================\n`)
               res.redirect('/admin')
             })
             .catch( err     => {
@@ -199,8 +199,18 @@ module.exports = (io) => {
           let objErr = vtCONST.getErrMsg(fl, pvSTR, nERR + 91, err)
           console.log(`logout.ERROR:`, objErr)
         })
-      /** utilizar para registrar a sessão do usuário */
-      io.emit('info_Disconnect', req.session.user);
+    
+      // 🔌 CORTE SEGURO: Se o usuário possuir sockets ativos, derruba todos eles aqui
+      if (req.session && req.session.user) {
+        const userRoom = `sktRoom_USER_${req.session.user.cod_usu}`;
+        const activeSockets = await io.in(userRoom).fetchSockets();
+      
+        activeSockets.forEach((skt) => {
+          skt.disconnect(true); // Dispara o 'disconnect' no app.js, limpando o Redis instantaneamente!
+        });
+        
+      }
+    
       delete req.session.user;
       res.redirect('/admin/login');
     }
@@ -340,6 +350,88 @@ module.exports = (io) => {
   });
   // </editor-fold>//GEN-END:Usuário
   
+  // Endpoint para auditoria de usuários conectados/salas abertas...
+  // Rota para visualizar usuários online e suas respectivas salas no Redis
+  router.get('/painel-sockets', async (req, res) => {
+    try {
+      // 1. Busca todas as chaves de usuários online (Usando o padrão definido no app.js)
+      const keys = await redisClient.keys('online:user:*');
+      
+      // Filtra para pegar apenas os dados do usuário, ignorando os sufixos de salas (:rooms)
+      const userKeys = keys.filter(k => !k.endsWith(':rooms'));
+      
+      const listaUsuariosOnline = [];
+      
+      // 2. Varre cada usuário encontrado para montar o relatório detalhado
+      for (const key of userKeys) {
+        const userData = await redisClient.hgetall(key);
+        
+        // Busca a lista única de salas (Set) armazenada para este usuário específico
+        const userRooms = await redisClient.smembers(`${key}:rooms`);
+        
+        listaUsuariosOnline.push({
+          id: userData.cod_usu,
+          nome: userData.nom_usu,
+          ip: userData.ip,
+          socketId: userData.socket_id,
+          conectadoEm: new Date(userData.connected_at).toLocaleString('pt-BR'),
+          salas: userRooms
+        });
+      }
+  
+      // 3. Renderiza uma tela HTML simples, limpa e responsiva para o desenvolvedor
+      res.send(`
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+          <meta charset="UTF-8">
+          <title>Painel Realtime - Usuários Online</title>
+          <style>
+              body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; margin: 30px; }
+              h1 { color: #2c3e50; border-bottom: 2px solid #34495e; padding-bottom: 10px; }
+              .contador { background: #3498db; color: white; padding: 5px 12px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+              .card { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; border-left: 5px solid #2ecc71; }
+              .meta-info { display: flex; gap: 20px; color: #7f8c8d; font-size: 13px; margin: 5px 0 15px 0; }
+              .badge-sala { display: inline-block; background: #e1f5fe; color: #0288d1; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-family: monospace; font-weight: bold; margin: 3px; border: 1px solid #b3e5fc; }
+              .cod { font-weight: normal; color: #95a5a6; }
+          </style>
+      </head>
+      <body>
+          <h1>🔌 Monitor de Conexões Sockets <span class="contador">${listaUsuariosOnline.length} Online</span></h1>
+          
+          ${listaUsuariosOnline.length === 0 ? '<p style="color: #95a5a6; font-style: italic;">Nenhum usuário conectado via socket no momento.</p>' : ''}
+
+          ${listaUsuariosOnline.map(user => `
+              <div class="card">
+                  <h3>👤 ${user.nome} <span class="cod">(Cód: ${user.id})</span></h3>
+                  <div class="meta-info">
+                      <span><strong>🌐 IP:</strong> ${user.ip}</span>
+                      <span><strong>🔑 Socket ID:</strong> ${user.socketId}</span>
+                      <span><strong>⏱️ Conexão:</strong> ${user.conectadoEm}</span>
+                  </div>
+                  <div>
+                      <strong>🚪 Salas Vinculadas (${user.salas.length}):</strong><br/>
+                      <div style="margin-top: 8px;">
+                          ${user.salas.map(sala => `<span class="badge-sala">${sala}</span>`).join('')}
+                      </div>
+                  </div>
+              </div>
+          `).join('')}
+          
+          <script>
+              // Atualiza a tela a cada 5 segundos para ver as conexões mudando em tempo real
+              setTimeout(() => { window.location.reload(); }, 5000);
+          </script>
+      </body>
+      </html>
+    `);
+  
+    } catch (error) {
+      console.error("Erro no painel de sockets:", error);
+      res.status(500).send("Erro interno ao ler dados do Redis.");
+    }
+  });
+  
   // Endpoint para limpar o cache da aplicação
   router.get('/clearCache', (req, res) => {
     const NodeCache = require('node-cache');
@@ -360,7 +452,7 @@ function sendERR(res, status, windowTitle, msgError){
   res.send(
   '<!DOCTYPE html>'+
   '<html lang="en">' +
-  '<head><meta charset="utf-8"><title>'+windowTitle+'</title>' +
+  '<head><meta charset="utf-8"><title> '+windowTitle+' </title>' +
   '</head>' +
   '<body style="display: grid;"><br>' +
   '<div style="border-radius: 10px;  background-color: red; display: grid;text-align: center;">' +

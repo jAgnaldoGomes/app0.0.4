@@ -1,11 +1,15 @@
 module.exports = (io) => {
   
-  const fl     = __filename.toString().split("\\").slice(-3).join("\\");
-  const ctll   = require('./api.controller.js')(io);
   const router = require('express').Router();
+  const ctll   = require('./api.controller.js')(io);
+  const apiMD  = require('./api.model.js')(io);
   const admin  = require('../admin/admin.model.js')(io);
+  const fl = 'api.route.js';
+  
+  const parseIp = (req) => req.headers['x-forwarded-for']?.split(',').shift() || req.socket?.remoteAddress;
   
   router.use((req, res, next) => {
+    req.__LAN_ClientIP = parseIp(req);
     // alterar / complementar informações que estejam em req.query
     if(req.url.indexOf('api_pcp')>-1){
       // console.log(`req.url: ${req.url}`)
@@ -25,18 +29,12 @@ module.exports = (io) => {
   
   router.get('/', async (req, res, next) => {
     let pvNERR=402000,pvSTR='/';
+    const scannerINFO = ({ maquina } = req.body);
+    console.log(`fl:${fl} - serverINFO:`, scannerINFO)
+    io.to(`sktRoom_USER_${req.body.userID}`).emit(`info_SERVER_OK`, scannerINFO)
     res.json({
-      message: {
-        //fl:fl,
-        msg:"API respondendo!",
-        rotas:[
-          {rota:'/', description:'raiz; informações sobre a rota.'},
-          {rota:'/LstUsersSESS_GET', description:'listagem de usuários on-line para a criação da lista no menu principal.'},
-          {rota:'/INFO_HOME', description:'listagem de informações para exibição na tela inicial.'},
-          {rota:'/formioObjects', description:'listagem de formulários do FORMIO.'},
-          {rota:'/formioSCHEMA_JSON', description:'manipulação de formulários do FORMIO.'},
-        ]
-      }
+      success: true,
+      mensagem: "Servidor respondendo na requisição da API.",
     });
   });
   
@@ -107,7 +105,14 @@ module.exports = (io) => {
   
   // </editor-fold>//GEN-END:Gráficos diversos
   
-  // TODO: Criar o MVC para...
+  // <editor-fold defaultstate="collapsed" desc="... Informações da tela HOME"> //GEN-BEGIN:Informações da tela HOME
+  
+  router.get('/INFO_HOME', async (req, res, next) => {
+    await ctll.INFO_HOME(req, res, next)
+  });
+  
+  // </editor-fold>//GEN-END:Informações da tela HOME
+  
   // <editor-fold defaultstate="collapsed" desc="... Localização (Cidade/UF)"> //GEN-BEGIN:Localização (Cidade/UF)
   
   router.get('/api_localizacao', async (req, res, next) => {
@@ -121,53 +126,7 @@ module.exports = (io) => {
   
   // </editor-fold>//GEN-END:Localização (Cidade/UF)
   
-  // <editor-fold defaultstate="collapsed" desc="... MENU"> //GEN-BEGIN:MENU
-  
-  router.get('/Menus_GET', async (req, res, next) => {
-    await ctll.Menus_GET(req, res, next)
-  });
-  
-  // </editor-fold>//GEN-END:MENU
-  
-  // <editor-fold defaultstate="collapsed" desc="... Informações da tela HOME"> //GEN-BEGIN:Informações da tela HOME
-  
-  router.get('/INFO_HOME', async (req, res, next) => {
-    await ctll.INFO_HOME(req, res, next)
-  });
-  
-  // </editor-fold>//GEN-END:Informações da tela HOME
-  
-  // <editor-fold defaultstate="collapsed" desc="... PCP"> //GEN-BEGIN:PCP
-  
-  router.put('/api_pcp', async (req, res, next) => {
-    await ctll.pcp.create(req, res, next)
-  });
-  router.get('/api_pcp', async (req, res, next) => {
-    await ctll.pcp.read(req, res, next)
-  });
-  
-  router.get('/pcp_rowdetail', async (req, res, next) => {
-    await ctll.pcp_rowdetail(req, res, next)
-  });
-  
-  router.get('/pcp_itn', async (req, res, next) => {
-    await ctll.pcp_itn(req, res, next)
-  });
-  
-  router.get('/pcp_itensprj', async (req, res, next) => {
-    await ctll.pcp_itn(req, res, next)
-  });
-  
-  router.post('/api_barcode', async (req, res, next) => {
-    await ctll.api_barcode.updBC(req, res, next)
-  });
-  
-  // </editor-fold>//GEN-END:PCP
-  
   // <editor-fold defaultstate="collapsed" desc="... MapaDeCorte"> //GEN-BEGIN:MapaDeCorte
-  /**
-   * /mapaCorte/:actionCod?/:idPROJ?/:idMONT?/:idPROD
-   */
   router.get('/mapaCorte/:actionCod?/:idPROJ?/:idMONT?/:idPROD?', async (req, res, next) => {
     let actionCod = parseInt(req.params?.actionCod ?? 2),
       idPROJ = parseInt(req.params?.idPROJ ?? 0),
@@ -180,7 +139,7 @@ module.exports = (io) => {
         .isSessionActive(req)
         .then(() => {
           url =  'mapaCorte/index_mapaCorte.ejs';
-          console.log(`chamando url: ${url} - /${actionCod}/${idPROJ}/${idMONT}/${idPROD} user:`, req.session.user)
+          // console.log(`chamando url: ${url} - /${actionCod}/${idPROJ}/${idMONT}/${idPROD} user:`, req.session.user)
           res.render(url, {
             url   : req.url,
             user  : req.session.user,
@@ -224,7 +183,83 @@ module.exports = (io) => {
   
   // </editor-fold>//GEN-END:MapaDeCorte
   
-  // TODO: Criar o MVC para...
+  // <editor-fold defaultstate="collapsed" desc="... MENU"> //GEN-BEGIN:MENU
+  
+  router.get('/Menus_GET', async (req, res, next) => {
+    await ctll.Menus_GET(req, res, next)
+  });
+  
+  // </editor-fold>//GEN-END:MENU
+  
+  // <editor-fold defaultstate="collapsed" desc="... OTIMIZAÇÃO"> //GEN-BEGIN:OTIMIZAÇÃO
+  
+  router.post('/mat', async (req, res, next) => {
+    if (req.body.matDSC??null){
+      // console.log(`\nfl:${fl} /api/mat READ req.body:`, req.body)
+      await ctll.mat.read(req, res, next)
+    }
+    else{
+      console.log(`\nfl:${fl} /api/mat CREATE req.body:`, req.body)
+      await ctll.mat.create(req, res, next)
+    }
+    
+  });
+  
+  router.post('/matwh/:matCOD/:matW/:matH', async (req, res, next) => {
+    await ctll.matwh.create(req, res, next)
+  });
+  router.get('/matwh/:matCOD/:matW/:matH', async (req, res, next) => {
+    await ctll.matwh.read(req, res, next)
+  });
+  
+  router.post('/mont', async (req, res, next) => {
+    await ctll.mont.create(req, res, next)
+  });
+  router.get('/mont', async (req, res, next) => {
+    await ctll.mont.read(req, res, next)
+  });
+
+// Itens da Otimização
+  router.post( '/prj_itn', async (req, res, next) => {
+    // console.log(`acionada a rota /api/prj_itn.post req.body:`, req.body);
+    await ctll.prj_itn.create(req, res, next)
+  } );
+  
+  router.get( '/prj_itn', async (req, res, next) => {
+    console.log(`acionando a rota /api/prj_itn`);
+    await ctll.prj_itn.read(req, res, next)
+  } );
+  
+  // </editor-fold>//GEN-END:OTIMIZAÇÃO
+  
+  // <editor-fold defaultstate="collapsed" desc="... PCP"> //GEN-BEGIN:PCP
+  
+  router.put('/api_pcp', async (req, res, next) => {
+    await ctll.pcp.create(req, res, next)
+  });
+  
+  router.get('/api_pcp', async (req, res, next) => {
+    await ctll.pcp.read(req, res, next)
+  });
+  
+  router.get('/pcp_rowdetail', async (req, res, next) => {
+    await ctll.pcp_rowdetail(req, res, next)
+  });
+  
+  router.get('/pcp_itn', async (req, res, next) => {
+    await ctll.pcp_itn(req, res, next)
+  });
+  
+  router.get('/pcp_itensprj', async (req, res, next) => {
+    await ctll.pcp_itn(req, res, next)
+  });
+  
+  router.post('/api_barcode', async (req, res, next) => {
+    await ctll.api_barcode.updBC(req, res, next)
+  });
+  
+  // </editor-fold>//GEN-END:PCP
+  
   // <editor-fold defaultstate="collapsed" desc="... PrevCtaDebito"> //GEN-BEGIN:PrevCtaDebito
   router.post('/api_prevctadeb',   async (req, res, next) => { await ctll.prevCtaDeb.create(req, res, next) });
   router.get('/api_prevctadeb',    async (req, res, next) => { await ctll.prevCtaDeb.read(req, res, next) });
@@ -238,6 +273,218 @@ module.exports = (io) => {
   });
   // </editor-fold>//GEN-END:Propostas
   
+  // <editor-fold defaultstate="collapsed" desc="... SCANNER"> //GEN-BEGIN:SCANNER
+  
+  // =========================================================================
+  // ROTA DE AUTORIZAÇÃO: Para autorizar scanner na máquina solicitante
+  // =========================================================================
+  router.get('/scanner_AUTORIZA/:vid/:pid/:snu/:nom/:maquina', async (req, res) => {
+    let obj2Config = req.params;
+    try{
+      apiMD
+        .scanner
+        .autorizar(obj2Config).then( (data)=>{
+        obj2Config.auth = true
+        console.error('[AUTORIZAÇÃO SCANNER]:', obj2Config);
+        /* repassar a mensagem para que mostre o aviso na tela do usuário */
+        io.to(`sktRoom_USER_${req.body.userID}`).emit('info_SCANNER_HOMOLOGADO', obj2Config)
+        return res.status(200).json({success: true, mensagem: 'Autorizado com sucesso', data: obj2Config})
+      } )
+    }
+    catch (erro) {
+      console.error('[ERRO ROTA AUTORIZAÇÃO SCANNER]:', erro.message);
+      return res.status(500).json({ sucesso: false, motivo: erro.message });
+    }
+  });
+  
+  // =========================================================================
+  // 1. ROTA DE CONFIGURAÇÃO: Fornece os dados do hardware homologado pela TI
+  // =========================================================================
+  router.get('/scanner_CONFIG/:userMachine', async (req, res) => {
+    let pvSTR='scanner_CONFIG/:userMachine',pvNERR=518000,objErr,
+      userMachine = req.params.userMachine;
+    console.log(`\nfl:${fl} - [DIRETRIZ TI] req.params: `, req.params);
+    try          {
+      console.log(`\nfl:${fl} - [DIRETRIZ TI] Máquina "${userMachine}" solicitando parâmetros de hardware...`);
+      
+      const sktAgSCANNER = `sktRoom_AgSCNR_${req.__LAN_ClientIP.replaceAll('.','')}`;
+      console.log(`📢 [SERVIDOR] O Scanner [${req.__LAN_ClientIP}] foi desativado`);
+      io.to(sktAgSCANNER).emit('info_SCANNER_DESATIVADO');
+      
+      let scannerHomologado = {};
+      await apiMD
+        .scanner
+        .read(userMachine)
+        .then( data => {
+          scannerHomologado = Object.assign({}, {success: true, ...data[0], auth: (data.length>0)})
+          if (data.length===0){
+            /** Aviso de que não foi localizado um scanner definido para a máquina solicitante */
+            console.log(`\nfl:${fl} - [DIRETRIZ TI] Máquina "${userMachine}" sem permissão de scanner...`);
+            io.emit(`info_SCANNER_NONE`, {maquina: userMachine})
+          }
+          return true
+        })
+        .catch( err => {
+          objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR, err, req)
+          logg.error( `${fl}.${pvSTR}.${pvNERR+899}`, objErr )
+          return objErr;
+        })
+      console.log(`fl:${fl} - [Cfg ${userMachine}]:`, scannerHomologado)
+      if (!scannerHomologado) {
+        return res.json({ success: false, mensagem: "Máquina ou scanner não homologados no sistema." });
+      }
+      
+      return res.json(scannerHomologado);
+      
+    }
+    catch (erro) {
+      console.error('[ERRO ROTA CONFIGURAÇÃO]:', erro.message);
+      return res.status(500).json({ sucesso: false, motivo: erro.message });
+    }
+  });
+  
+  router.post('/scanner_HOMOLOGA', async (req, res) => {
+    const objHomologar = ({ maquina, vid, pid, snu, nom } = req.body);
+    console.log(`fl:${fl} - [api.scanner/scanner_HOMOLOGA] Solicitação de homologação:`, objHomologar);
+    /** exibir este aviso na tela do expedição/distribuição de serviços */
+    io.emit(`SCANNER_HOMOLOGAR`, objHomologar)
+    return res.json({ success: true, mensagem: "Código propagado para o painel visual." });
+  });
+  
+  // =========================================================================
+  // 2. ENDPOINT DO AGENTE LOCAL: Recebe o BIP e propaga para o Dashboard
+  // =========================================================================
+  router.post('/agente_BIP', async (req, res) => {
+    console.log(`fl:${fl} - rota /api/agente_BIP:`, req.body)
+    /* { "id": 1234567890, "CodEtiqueta": "0001409010", "maquina": "clientMachine", "snu": "SCANNER_SNU", }, */
+    let
+      clientIP = req.ip??req.socket.remoteAddress,
+      bcRead   = ({ id, CodEtiqueta, maquina, snu, userID } = req.body),
+      vtrCod;
+    bcRead.ip = clientIP.replaceAll('.','');
+    /*
+     Validar o código recebido e evitar acionar o banco de dados se houver erro
+     const CodEtiqueta = "001.044232.01";
+     const partes = CodEtiqueta.split(/\.|\b(?=[a-zA-Z])/).filter(Boolean);
+     // ======================================================================
+     const CodEtiqueta = "m001e044232o01";
+     // Divide mantendo as letras ou separando por elas
+     const partes = CodEtiqueta.split(/(?=[a-zA-Z])/);
+     ... ou
+     const partes = CodEtiqueta.split(/(?=[A-Za-z])|(?<=[A-Za-z])/ para dividir em qualquer letra.
+     ... ou desta forma ...
+     const partes = CodEtiqueta.match(/[a-zA-Z]\d+/g);
+     // Resultado: ['e044232', 'm001', 'o01']
+     */
+    vtrCod = bcRead.CodEtiqueta.split(/\.|\b(?=[a-zA-Z])/).filter(Boolean);
+    bcRead.numMont = Number(vtrCod[0])
+    if (vtrCod[0].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
+    if (vtrCod.length===2)      {
+      /* "001.005578001" */
+      console.log(`fl:${fl} - [SERVIDOR CENTRAL] Bip de CHAPA, recebido da produção:`, bcRead);
+      // abrindo nova chapa para produção
+      bcRead.type    = 0
+      bcRead.CodEtiqueta = Number(vtrCod[1].substr(0,6))
+      bcRead.ordMont = Number(vtrCod[1].substr(7,3))
+      if (vtrCod[1].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
+    }
+    else if (vtrCod.length===3) {
+      /* 001.031621.01 */
+      // leitura de códBarra de peça cortada
+      if (vtrCod[1].length===6) {
+        /* comprimento do código ok*/
+        // console.log(`fl:${fl} - [Recebimento de BIP] Bip de PEÇA, recebido da produção:`, bcRead);
+        bcRead.type        = 1
+        bcRead.CodEtiqueta = Number(vtrCod[1])
+        bcRead.ordMont     = Number(vtrCod[2])
+      }
+      else                      {
+        /* erro de leitura */
+        // console.log(`fl:${fl} - ==>> Erro de Leitura:`, vtrCod)
+        io.to(bcRead.sendTo).emit('info_SCANNER_KO_COD', Object.assign({},{success: false, msg: 'Erro de leitura', ...bcRead}));
+        return res.json({ success: false, mensagem: "Código com erro de leitura." });
+      }
+      if (vtrCod[1].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
+      if (vtrCod[2].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
+    }
+    
+    if (bcRead.type === 0)      {
+      /* leitura de código de chapa */
+      // Dispara o evento via Socket.io para atualizar a TelaCorte em tempo real
+      io.to(bcRead.sendTo).emit('scannedCode', bcRead);
+      return res.json({ success: true, ...bcRead, mensagem: "Atualizar exibição do mapa de corte." });
+    }
+    else if (bcRead.type === 1) {
+      /* leitura de código de peça */
+      await apiMD
+        .producao
+        .update(bcRead)
+        .then( async data => {
+          if(data.affectedRows === 1){
+            // console.log(`fl:${fl} - data pós UPDATE barcode:`, data)
+            // Dispara o evento via Socket.io para atualizar a TelaCorte em tempo real
+            io.to(bcRead.sendTo).emit('scannedCode', {...bcRead, ...data});
+            return res.json({ success: true, ...bcRead, mensagem: "Código propagado para o painel visual." });
+          }
+          else if(data.affectedRows > 1){
+            console.log(`fl:${fl} - Barcode em duplicidade na base de dados:`, {...bcRead, ...data})
+            // Atualizar o mapaCorte com informação do ERRO_DE_LEITURA
+            io.to(bcRead.sendTo).emit('info_SCANNER_KO_DUP', {...bcRead, ...data});
+            /** TODO: alerta após o update, isso implica em acerto posterior */
+            return res.json({ success: false, ...bcRead, mensagem: `Código [${data.CodEtiqueta}] com lançamento em duplicidade na base de dados.` });
+          }
+          else                     {
+            console.log(`fl:${fl} - Barcode não localizado/não faz parte do processo atual:`, {...bcRead, ...data})
+            // Atualizar o mapaCorte com informação do ERRO_DE_LEITURA
+            io.to(bcRead.sendTo).emit('info_SCANNER_KO_COD', {...bcRead, ...data});
+            return res.json({ success: false, ...bcRead, mensagem: `Código [${data.CodEtiqueta}] não localizado ou não faz parte do processo ativo.` });
+          }
+        } )
+        .catch( err       => {
+          console.log(`fl:${fl} - erro na execução na atualização da etiqueta.`, err)
+        } )
+    }
+    else                        {
+      /* erro de leitura */
+      console.log(`fl:${fl} - ===>>> Erro de Leitura:`, vtrCod)
+      /* repassar a mensagem para que mostre o aviso na tela do usuário */
+      io.to(bcRead.sendTo).emit('info_SCANNER_KO_COD', Object.assign({},{success: false, msg: 'Erro na leitura'}, {...bcRead, ...vtrCod}));
+      return res.json({ success: false, mensagem: "Código com erro de leitura." });
+    }
+    
+  });
+  
+  router.post('/agente__OK/:maquina?', async (req, res) => {
+    // console.log(`fl:${fl} - [SERVIDOR CENTRAL] url:'/agente__OK' req.body:`, req.body)
+    if (req.body.auth){
+      console.log(`fl:${fl} - [SERVIDOR CENTRAL] Aviso de '/agente__OK' recebido da produção:`, req.body);
+      /** exibir este aviso na tela do expedição/distribuição de serviços */
+      io.emit(`info_SCANNER_OK`, req.body)
+      return res.json({success : true, mensagem: "Código propagado para o painel visual."});
+    }
+    else {
+      /** exibir este aviso na tela do expedição/distribuição de serviços */
+      io.emit(`SCANNER_HOMOLOGAR`, req.body)
+    }
+  });
+  
+  router.post('/agente_ERR', async (req, res) => {
+    const scannerINFO = ({ maquina, msg } = req.body);
+    console.log(`fl:${fl}, url:${req.url} [${new Date().getTime()}]\n - [SERVIDOR CENTRAL] Aviso de '/agente_ERR' recebido da produção:`, scannerINFO);
+    /* repassar a mensagem para que mostre o aviso na tela do usuário */
+    let rt = false;
+    io.to(`sktRoom_USER_${req.body.userID}`)
+      .timeout(500)
+      .emit(`info_SCANNER_KO`, scannerINFO, (resposta) => {
+        // Isso roda em segundo plano apenas quando o cliente confirma
+        console.log("Confirmação recebida do cliente:", rt = resposta);
+        if(!rt) io.emit(`info_SCANNER_KO`, scannerINFO)
+        else console.log(`rt pode ser utilizado... : `, rt)
+      })
+    return res.json({ success: true, mensagem: "Código propagado para o painel visual." });
+  });
+// </editor-fold>//GEN-END:SCANNER
+  
   // <editor-fold defaultstate="collapsed" desc="... Transportador"> //GEN-BEGIN:Transportador
   
   router.get('/api_transportador_rowdetail', async (req, res, next) => {
@@ -245,7 +492,7 @@ module.exports = (io) => {
   });
   
   router.get('/api_transportador_carros', async (req, res, next) => {
-    ctll.json_TransportadorCarros(req, res, next)
+    await ctll.json_TransportadorCarros(req, res, next)
   });
   
   // </editor-fold>//GEN-END:Transportador
@@ -269,6 +516,17 @@ module.exports = (io) => {
   });
   
   // </editor-fold>//GEN-END:Usuário
+  
+  // <editor-fold defaultstate="collapsed" desc="... socketMessage"> //GEN-BEGIN:socketMessage
+  
+  router.post('/socketMsgToUSER', (req, res) => {
+    let payload= ({remetente, destinatario, message} = req.body); //{ remetente:userNom, destinatario:to, message:mensagem }
+    io.to(payload.destinatario)
+      .emit('socketMsgToUSER', payload);
+    res.send(`Mensagem enviada para ${payload.destinatario}.`);
+  });
+  
+  // </editor-fold>//GEN-END:socketMessage
   
   return router;
 }

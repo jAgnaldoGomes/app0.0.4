@@ -47,29 +47,22 @@ module.exports = (io) => {
 
 // Cria um novo registro
   router.post( '/', async (req, res, next) => {
-    await ctll.prj.create(req, res, next)
+    await ctll.otmz.create(req, res, next)
   } );
 
 // Recupera todos os registros
   router.get( '/', async (req, res, next) => {
-    await ctll.prj.read(req, res, next)
+    await ctll.otmz.read(req, res, next)
   } );
 
 // Atualiza um registro pelo id
   router.put( '/', async (req, res, next) => {
-    await ctll.prj.update(req, res, next)
+    await ctll.otmz.update(req, res, next)
   } );
 
 // Exclui um registro pelo id
   router.delete( '/', async (req, res, next) => {
-    await ctll.prj.delete(req, res, next)
-  } );
-  
-// Itens da Orimização
-// Recupera todos os registros
-  router.get( '/prj_itn', async (req, res, next) => {
-    console.log(`acionando a rota /otimiza/prj_itn`);
-    await ctll.prj_itn.read(req, res, next)
+    await ctll.otmz.delete(req, res, next)
   } );
   
   return router;

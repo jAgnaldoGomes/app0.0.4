@@ -6,14 +6,14 @@
     "auditLog": "logs\\.301d157df8b2ca129eb3744abcbd5e56e26b1b5c-audit.json",
     "files": [
         {
-            "date": 1784294022447,
-            "name": "logs\\producao-2026-07-17.log",
-            "hash": "a4d81a0597d7d09272452540b0601383063f5918e0f8e0427673077d65ef3871"
-        },
-        {
             "date": 1784402510612,
             "name": "logs\\producao-2026-07-18.log",
             "hash": "40e32e6b2234a90920b81e2903993722b9fd8cb3b5bc5db0e8ad661095176b19"
+        },
+        {
+            "date": 1785587845062,
+            "name": "logs\\producao-2026-08-01.log",
+            "hash": "470b18973856585530be4e8f62e503ba798f83ccb1365d83c246ffde262d93b8"
         }
     ],
     "hashType": "sha256"

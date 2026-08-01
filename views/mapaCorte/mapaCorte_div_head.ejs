@@ -47,27 +47,41 @@
     appKEY   = '<%= process.env.APP_TITLE + '.' + process.env.APP_VERSION %>',
     socket   = io(HOST_URL),
     iALT=0, iCTRL=0, iSHFT=0, cESC=0;
+
   $( document ).ready( function() {
-    $( window ).keydown( async function( e ) {
+    $( window ).keydown( function( e ) {
       iSHFT = ( !iSHFT )&&( e.keyCode === 16 );
       iCTRL = ( !iCTRL )&&( e.keyCode === 17 );
       iALT =  ( !iALT ) &&( e.keyCode === 18 );
-      if (e.keyCode === 27){ console.log(`onkeydown e.keyCode: ${e.keyCode}`)}
-      else if (e.keyCode === 27) cESC++
+      if (e.keyCode === 27) cESC++
       else                  cESC=0
     } );
-    $( window ).keyup(   async function( e ) {
+    $( window ).keyup(   function( e ) {
       iSHFT = ( iSHFT ) &&( !( e.keyCode === 16 ) );
       iCTRL = ( iCTRL ) &&( !( e.keyCode === 17 ) );
       iALT  = ( iALT )  &&( !( e.keyCode === 18 ) );
-      if ( cESC === 2 ) {
-        if ( typeof _f.modalClose === 'function')
-          _f.modalClose(modalID);
-        cESC=0
-      }
-      else              {  console.log(`e.keyCode: ${e.keyCode}`)  }
+      if ( cESC === 2 ) { _f.modalClose(modalID); cESC=0 }
+      else              { /** */ }
     } );
     $(window).contextmenu(function(e){ e.preventDefault(); });
+
+    window.addEventListener('keydown', async function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        console.log(`SALVAR OTIMIZAÇÃO...`)
+        _fnc.mapaCorte.save2db().then( ()=>{} )
+      }
+      // console.log('keydown...', await _l.parseEPoints(e))
+    } );
+
+    window.addEventListener('contextmenu', async function (e) {
+      e.preventDefault();
+    } );
+
+    window.addEventListener('keyup', async function (e) {
+      // console.log('keyup...', await _l.parseEPoints(e))
+    } );
+
     socket.on('info_DB_ERROR', function(data){
       _l.toast.addToastBaloonMessage(`info_DB_ERROR. Erro de acesso ao Banco de Dados::${_tblSt[0].title}.`, 'warning',
               `Comunique ao administrador.`, null, null, true, 300000)
