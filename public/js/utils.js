@@ -2671,7 +2671,6 @@ let
     
     // <editor-fold defaultstate="collapsed" desc="... SWALL"> //GEN-BEGIN:SWALL
     swall :{
-      
       addSwallDialog: function(title, body, footer, icon, width, position='center', timer=3000){
         Swal
           .fire({
@@ -2694,16 +2693,18 @@ let
       
       /**
        * @param title  - Título da mensagem
+       * @param text
+       * @param html
        * @param icon   - Tipo de Ícone da mensagem ['success', 'error', 'warning', 'info', 'question]
-       * @param body   - Texto para o corpo da mensagem
        * @param footer - Texto para o rodapé da mensagem
        * @param width
        * @param position
        */
-      addSwallMessage      : function(title, body, footer, icon, width, position='center'){
+      addSwallMessage      : function(title, text='', html, footer, icon='warning', width=900, position='center'){
         Swal.fire({
-          title,
-          html: body??'',
+          title: title??appKEY,
+          text : text,
+          html: html??'<div style="background:red;"><br><br>Adicionar Mensagem!<br><br><bold><br><br>Informe ao desenvolvedor.<br><br><br></bold></div>',
           icon,
           width,
           position: position,
@@ -2833,7 +2834,8 @@ let
             if (action.isConfirmed) {
               return await _l
                 .tasks.ajaxSave(method, url, arrData)
-                .then( () => {
+                .then( (objThen) => {
+                  console.log(`objThen:`, objThen)
                   if(endMsg?.Ok??true){
                     swalAction.fire({
                       title: "Removido!",
@@ -2846,7 +2848,7 @@ let
                     swalAction.fire({
                       title: "Erro interno!",
                       width: 800,
-                      html : "<h4><a href='#'>Não foi possível executar a solicitação!<br>Informe o desenvolvedor.</a></h4>",
+                      html : "<h4><a href='#'>Não foi possível executar a solicitação!<br>Informe ao desenvolvedor.</a></h4>",
                       icon : "info"
                     });
                     
@@ -2856,8 +2858,8 @@ let
                   // console.log('objCatch:,', objCatch)
                   swalAction.fire({
                     title: appKEY,
-                    html : '<div style="background:red;"><br><br>Erro!... Rota não localizada!<br><br><bold>Solicitação gravada em log.<br><br>Informe ao desenvolvedor.<br><br><br></bold></div>',
                     text : '',
+                    html : '<div style="background:red;"><br><br>Erro!... Rota não localizada!<br><br><bold>Solicitação gravada em log.<br><br>Informe ao desenvolvedor.<br><br><br></bold></div>',
                     width: 900,
                     icon : "error",
                   });
@@ -3055,7 +3057,12 @@ let
           
         }
         
-      }
+      },
+  
+      swallTransferirPecaEntreMontagens: async function(peca){
+      
+    
+      },
     },
     // </editor-fold>//GEN-END:SWALL
     

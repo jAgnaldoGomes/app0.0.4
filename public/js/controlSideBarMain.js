@@ -13,9 +13,9 @@
     $container   = $('<div />', {class: 'p-3 control-sidebar-content'}),
     $logo        = $('.brand-link'),
     $mainfooter  = $('.main-footer'),
-    __appUzOP    = eval('('+await _l._jCookie.lcGet(appKEY)+')')
+    __uzopMain   = eval('('+await _l._jCookie.lcGet(appKEY)+')')
     ;
-  if (!(__appUzOP??null)) __appUzOP = {
+  if (!(__uzopMain??null)) __uzopMain = {
       dark_mode:true,
       layout_navbar_fixed:true,
       dropdown_legacy:true,
@@ -45,33 +45,33 @@
   // </editor-fold>//GEN-END:variáveis
   
   // <editor-fold defaultstate="collapsed" desc="... capture definitions"> //GEN-BEGIN:capture definitions
-  if(__appUzOP.dark_mode??true)                    { $body.addClass('dark-mode') }
-  if(__appUzOP.layout_navbar_fixed??true)          { $body.addClass('layout-navbar-fixed') }
-  if(__appUzOP.dropdown_legacy??true)              { $mainheader.addClass('dropdown-legacy') }
-  if(__appUzOP.border_bottom_0??true)              { $mainheader.addClass('border-bottom-0') }
-  if(__appUzOP.sidebar_collapse??false)            { $body.addClass('sidebar-collapse') }
-  if(__appUzOP.layout_fixed??true)                 { $body.addClass('layout-fixed') }
-  if(__appUzOP.sidebar_mini??true)                 { $body.addClass('sidebar-mini') }
-  if(__appUzOP.sidebar_mini_md??false)             { $body.addClass('sidebar-mini-md') }
-  if(__appUzOP.sidebar_mini_xs??false)             { $body.addClass('sidebar-mini-xs') }
-  if(__appUzOP.flat_sidebar??true)                 { $navsidebar.addClass('nav-flat') }
-  if(__appUzOP.legacy_sidebar??true)               { $navsidebar.addClass('nav-legacy') }
-  if(__appUzOP.compact_sidebar??true)              { $navsidebar.addClass('nav-compact') }
-  if(__appUzOP.child_indent_sidebar??true)         { $navsidebar.addClass('nav-child-indent') }
-  if(__appUzOP.child_hide_sidebar??true)           { $navsidebar.addClass('nav-collapse-hide-child')} //*
-  if(__appUzOP.no_expand_sidebar??true)            { $mainsidebar.addClass('sidebar-no-expand')} //*
-  if(__appUzOP.footer_fixed??true)                 { $body.addClass('layout-footer-fixed')}
-  if(__appUzOP.text_sm_body??true)                 { $body.addClass('text-sm')}
-  if(__appUzOP.text_sm_header??true)               { $mainheader.addClass('text-sm')}
-  if(__appUzOP.text_sm_brand??true)                { $logo.addClass('text-sm')}
-  if(__appUzOP.text_sm_sidebar??true)              { $navsidebar.addClass('text-sm')}
-  if(__appUzOP.text_sm_footer??true)               { $mainfooter.addClass('text-sm')}
+  if(__uzopMain.dark_mode??true)                    { $body.addClass('dark-mode') }
+  if(__uzopMain.layout_navbar_fixed??true)          { $body.addClass('layout-navbar-fixed') }
+  if(__uzopMain.dropdown_legacy??true)              { $mainheader.addClass('dropdown-legacy') }
+  if(__uzopMain.border_bottom_0??true)              { $mainheader.addClass('border-bottom-0') }
+  if(__uzopMain.sidebar_collapse??false)            { $body.addClass('sidebar-collapse') }
+  if(__uzopMain.layout_fixed??true)                 { $body.addClass('layout-fixed') }
+  if(__uzopMain.sidebar_mini??true)                 { $body.addClass('sidebar-mini') }
+  if(__uzopMain.sidebar_mini_md??false)             { $body.addClass('sidebar-mini-md') }
+  if(__uzopMain.sidebar_mini_xs??false)             { $body.addClass('sidebar-mini-xs') }
+  if(__uzopMain.flat_sidebar??true)                 { $navsidebar.addClass('nav-flat') }
+  if(__uzopMain.legacy_sidebar??true)               { $navsidebar.addClass('nav-legacy') }
+  if(__uzopMain.compact_sidebar??true)              { $navsidebar.addClass('nav-compact') }
+  if(__uzopMain.child_indent_sidebar??true)         { $navsidebar.addClass('nav-child-indent') }
+  if(__uzopMain.child_hide_sidebar??true)           { $navsidebar.addClass('nav-collapse-hide-child')} //*
+  if(__uzopMain.no_expand_sidebar??true)            { $mainsidebar.addClass('sidebar-no-expand')} //*
+  if(__uzopMain.footer_fixed??true)                 { $body.addClass('layout-footer-fixed')}
+  if(__uzopMain.text_sm_body??true)                 { $body.addClass('text-sm')}
+  if(__uzopMain.text_sm_header??true)               { $mainheader.addClass('text-sm')}
+  if(__uzopMain.text_sm_brand??true)                { $logo.addClass('text-sm')}
+  if(__uzopMain.text_sm_sidebar??true)              { $navsidebar.addClass('text-sm')}
+  if(__uzopMain.text_sm_footer??true)               { $mainfooter.addClass('text-sm')}
   
-  if(__appUzOP.navbar_variant_color??'bg-success') { $mainheader.addClass('navbar-dark').addClass(__appUzOP.navbar_variant_color)}
+  if(__uzopMain.navbar_variant_color??'bg-success') { $mainheader.addClass('navbar-dark').addClass(__uzopMain.navbar_variant_color)}
   
-  if(__appUzOP.sidebar_dark_color??'bg-primary')   { $body.addClass(__appUzOP.sidebar_dark_color)}
-  if(__appUzOP.accent_color_class??'bg-orange')    { $body.addClass(__appUzOP.accent_color_class)}
-  if(__appUzOP.brand_variant??'bg-primary')        { $logo.addClass(__appUzOP.brand_variant)}
+  if(__uzopMain.sidebar_dark_color??'bg-primary')   { $body.addClass(__uzopMain.sidebar_dark_color)}
+  if(__uzopMain.accent_color_class??'bg-orange')    { $body.addClass(__uzopMain.accent_color_class)}
+  if(__uzopMain.brand_variant??'bg-primary')        { $logo.addClass(__uzopMain.brand_variant)}
   // </editor-fold>//GEN-END:capture definitions
 
   function createSkinBlock(colors, callback, noneSelected) {
@@ -110,13 +110,13 @@
   let $dark_mode_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.dark_mode??false,
+    checked: __uzopMain.dark_mode??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.dark_mode = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.dark_mode){ $body.addClass('dark-mode') }
+      __uzopMain.dark_mode = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.dark_mode){ $body.addClass('dark-mode') }
       else                   { $body.removeClass('dark-mode') }
     })
   let $dark_mode_container = $('<div />', { class: 'mb-4' })
@@ -130,13 +130,13 @@
   let $header_fixed_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.layout_navbar_fixed??false,
+    checked: __uzopMain.layout_navbar_fixed??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.layout_navbar_fixed = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.layout_navbar_fixed){ $body.addClass('layout-navbar-fixed') }
+      __uzopMain.layout_navbar_fixed = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.layout_navbar_fixed){ $body.addClass('layout-navbar-fixed') }
       else                             { $body.removeClass('layout-navbar-fixed') }
     })
   let $header_fixed_container = $('<div />', { class: 'mb-1' })
@@ -147,13 +147,13 @@
   let $dropdown_legacy_offset_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.dropdown_legacy??false,
+    checked: __uzopMain.dropdown_legacy??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.dropdown_legacy = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.dropdown_legacy) { $mainheader.addClass('dropdown-legacy') }
+      __uzopMain.dropdown_legacy = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.dropdown_legacy) { $mainheader.addClass('dropdown-legacy') }
       else                           { $mainheader.removeClass('dropdown-legacy') }
     })
   let $dropdown_legacy_offset_container = $('<div />', { class: 'mb-1' })
@@ -164,13 +164,13 @@
   let $no_border_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.border_bottom_0??false,
+    checked: __uzopMain.border_bottom_0??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.border_bottom_0 = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.border_bottom_0) { $mainheader.addClass('border-bottom-0') }
+      __uzopMain.border_bottom_0 = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.border_bottom_0) { $mainheader.addClass('border-bottom-0') }
       else                           { $mainheader.removeClass('border-bottom-0') }
     })
   let $no_border_container = $('<div />', { class: 'mb-4' })
@@ -184,13 +184,13 @@
   let $sidebar_collapse_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.sidebar_collapse??false,
+    checked: __uzopMain.sidebar_collapse??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.sidebar_collapse = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.sidebar_collapse) { $body.addClass('sidebar-collapse') }
+      __uzopMain.sidebar_collapse = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.sidebar_collapse) { $body.addClass('sidebar-collapse') }
       else                            { $body.removeClass('sidebar-collapse') }
       $(window).trigger('resize')
     })
@@ -202,13 +202,13 @@
   let $sidebar_fixed_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.layout_fixed??false,
+    checked: __uzopMain.layout_fixed??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.layout_fixed = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.layout_fixed) { $body.addClass('layout-fixed') }
+      __uzopMain.layout_fixed = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.layout_fixed) { $body.addClass('layout-fixed') }
       else                        { $body.removeClass('layout-fixed') }
       $(window).trigger('resize')
     })
@@ -220,13 +220,13 @@
   let $sidebar_mini_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.sidebar_mini??false,
+    checked: __uzopMain.sidebar_mini??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.sidebar_mini = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.sidebar_mini) { $body.addClass('sidebar-mini') }
+      __uzopMain.sidebar_mini = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.sidebar_mini) { $body.addClass('sidebar-mini') }
       else                        { $body.removeClass('sidebar-mini') }
     })
   let $sidebar_mini_container = $('<div />', { class: 'mb-1' })
@@ -237,13 +237,13 @@
   let $sidebar_mini_md_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.sidebar_mini_md??false,
+    checked: __uzopMain.sidebar_mini_md??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.sidebar_mini_md = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.sidebar_mini_md) { $body.addClass('sidebar-mini-md') }
+      __uzopMain.sidebar_mini_md = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.sidebar_mini_md) { $body.addClass('sidebar-mini-md') }
       else                           { $body.removeClass('sidebar-mini-md') }
     })
   let $sidebar_mini_md_container = $('<div />', { class: 'mb-1' })
@@ -254,13 +254,13 @@
   let $sidebar_mini_xs_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.sidebar_mini_xs??false,
+    checked: __uzopMain.sidebar_mini_xs??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.sidebar_mini_xs = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.sidebar_mini_xs) { $body.addClass('sidebar-mini-xs') }
+      __uzopMain.sidebar_mini_xs = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.sidebar_mini_xs) { $body.addClass('sidebar-mini-xs') }
       else                           { $body.removeClass('sidebar-mini-xs') }
     })
   let $sidebar_mini_xs_container = $('<div />', { class: 'mb-1' })
@@ -271,13 +271,13 @@
   let $flat_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.flat_sidebar??false,
+    checked: __uzopMain.flat_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function () {
-      __appUzOP.flat_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if (__appUzOP.flat_sidebar) { $navsidebar.addClass('nav-flat') }
+      __uzopMain.flat_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if (__uzopMain.flat_sidebar) { $navsidebar.addClass('nav-flat') }
       else                        { $navsidebar.removeClass('nav-flat') }
     })
   let $flat_sidebar_container = $('<div />', { class: 'mb-1' })
@@ -288,13 +288,13 @@
   let $legacy_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.legacy_sidebar??false,
+    checked: __uzopMain.legacy_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.legacy_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.legacy_sidebar){ $navsidebar.addClass('nav-legacy') }
+      __uzopMain.legacy_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.legacy_sidebar){ $navsidebar.addClass('nav-legacy') }
       else                        { $navsidebar.removeClass('nav-legacy') }
     })
   let $legacy_sidebar_container = $('<div />', { class: 'mb-1' })
@@ -305,13 +305,13 @@
   let $compact_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.compact_sidebar??false,
+    checked: __uzopMain.compact_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.compact_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.compact_sidebar){ $navsidebar.addClass('nav-compact') }
+      __uzopMain.compact_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.compact_sidebar){ $navsidebar.addClass('nav-compact') }
       else                         { $navsidebar.removeClass('nav-compact') }
     })
   let $compact_sidebar_container = $('<div />', { class: 'mb-1' })
@@ -322,13 +322,13 @@
   let $child_indent_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.child_indent_sidebar??false,
+    checked: __uzopMain.child_indent_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.child_indent_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.child_indent_sidebar){ $navsidebar.addClass('nav-child-indent') }
+      __uzopMain.child_indent_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.child_indent_sidebar){ $navsidebar.addClass('nav-child-indent') }
       else                              { $navsidebar.removeClass('nav-child-indent') }
     })
   let $child_indent_sidebar_container = $('<div />', { class: 'mb-4' })
@@ -339,13 +339,13 @@
   let $child_hide_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.child_hide_sidebar??false,
+    checked: __uzopMain.child_hide_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.child_hide_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.child_hide_sidebar){$navsidebar.addClass('nav-collapse-hide-child')}
+      __uzopMain.child_hide_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.child_hide_sidebar){$navsidebar.addClass('nav-collapse-hide-child')}
       else                            {$navsidebar.removeClass('nav-collapse-hide-child')}
     })
   let $child_hide_sidebar_container = $('<div />', { class: 'mb-4' })
@@ -356,13 +356,13 @@
   let $no_expand_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.no_expand_sidebar??false,
+    checked: __uzopMain.no_expand_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.no_expand_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.no_expand_sidebar){$mainsidebar.addClass('sidebar-no-expand')}
+      __uzopMain.no_expand_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.no_expand_sidebar){$mainsidebar.addClass('sidebar-no-expand')}
       else                           {$mainsidebar.removeClass('sidebar-no-expand')}
     })
   let $no_expand_sidebar_container = $('<div />', { class: 'mb-4' })
@@ -376,13 +376,13 @@
   let $footer_fixed_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.footer_fixed??false,
+    checked: __uzopMain.footer_fixed??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.footer_fixed = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.footer_fixed){$body.addClass('layout-footer-fixed')}
+      __uzopMain.footer_fixed = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.footer_fixed){$body.addClass('layout-footer-fixed')}
       else{$body.removeClass('layout-footer-fixed')}
   })
   let $footer_fixed_container = $('<div />', { class: 'mb-4' })
@@ -396,13 +396,13 @@
   let $text_sm_body_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.text_sm_body??false,
+    checked: __uzopMain.text_sm_body??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.text_sm_body = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.text_sm_body){$body.addClass('text-sm')}
+      __uzopMain.text_sm_body = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.text_sm_body){$body.addClass('text-sm')}
       else{$body.removeClass('text-sm')}
     })
   let $text_sm_body_container = $('<div />', { class: 'mb-1' })
@@ -413,13 +413,13 @@
   let $text_sm_header_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.text_sm_header??false,
+    checked: __uzopMain.text_sm_header??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.text_sm_header = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.text_sm_header){$mainheader.addClass('text-sm')}
+      __uzopMain.text_sm_header = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.text_sm_header){$mainheader.addClass('text-sm')}
       else                        {$mainheader.removeClass('text-sm')}
     })
   let $text_sm_header_container = $('<div />', { class: 'mb-1' })
@@ -430,13 +430,13 @@
   let $text_sm_brand_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.text_sm_brand??false,
+    checked: __uzopMain.text_sm_brand??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.text_sm_brand = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.text_sm_brand){$('.brand-link').addClass('text-sm')}
+      __uzopMain.text_sm_brand = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.text_sm_brand){$('.brand-link').addClass('text-sm')}
       else                       {$('.brand-link').removeClass('text-sm')}
     })
   let $text_sm_brand_container = $('<div />', { class: 'mb-1' })
@@ -447,13 +447,13 @@
   let $text_sm_sidebar_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.text_sm_sidebar??false,
+    checked: __uzopMain.text_sm_sidebar??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.text_sm_sidebar = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.text_sm_sidebar){$navsidebar.addClass('text-sm')}
+      __uzopMain.text_sm_sidebar = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.text_sm_sidebar){$navsidebar.addClass('text-sm')}
       else                         {$navsidebar.removeClass('text-sm')}
     })
   let $text_sm_sidebar_container = $('<div />', { class: 'mb-1' })
@@ -464,13 +464,13 @@
   let $text_sm_footer_checkbox = $('<input />', {
     type: 'checkbox',
     value: 1,
-    checked: __appUzOP.text_sm_footer??false,
+    checked: __uzopMain.text_sm_footer??false,
     class: 'mr-1'
   })
     .on('click', function(){
-      __appUzOP.text_sm_footer = $(this).is(':checked');
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-      if(__appUzOP.text_sm_footer){$mainfooter.addClass('text-sm')}
+      __uzopMain.text_sm_footer = $(this).is(':checked');
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+      if(__uzopMain.text_sm_footer){$mainfooter.addClass('text-sm')}
       else                        {$mainfooter.removeClass('text-sm')}
     })
   let $text_sm_footer_container = $('<div />', { class: 'mb-4' })
@@ -484,15 +484,15 @@
   $(document)
     .on('collapsed.lte.pushmenu', '[data-widget="pushmenu"]', function () {
       $sidebar_collapse_checkbox.prop('checked', true)
-      __appUzOP.sidebar_collapse = true;
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
+      __uzopMain.sidebar_collapse = true;
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
       console.log(`collapsed.lte.pushmenu::: ${$sidebar_collapse_checkbox.prop('checked')??'false'}`)
     })
   $(document)
     .on('shown.lte.pushmenu', '[data-widget="pushmenu"]', function () {
       $sidebar_collapse_checkbox.prop('checked', false)
-      __appUzOP.sidebar_collapse = false;
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
+      __uzopMain.sidebar_collapse = false;
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
       console.log(`shown.lte.pushmenu::: ${$sidebar_collapse_checkbox.prop('checked')??'false'}`)
     })
   
@@ -599,9 +599,9 @@
   let $navbar_variants = $('<div />', {class: 'd-flex'})
   let navbar_all_colors = navbar_dark_skins.concat(navbar_light_skins)
   let $navbar_variants_colors = createSkinBlock(navbar_all_colors, function () {
-    __appUzOP.navbar_variant_color = $(this).find('option:selected').attr('class');
-    _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
-    let color = __appUzOP.navbar_variant_color;
+    __uzopMain.navbar_variant_color = $(this).find('option:selected').attr('class');
+    _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
+    let color = __uzopMain.navbar_variant_color;
     
     $mainheader.removeClass('navbar-dark').removeClass('navbar-light')
   
@@ -617,7 +617,7 @@
     
   })
   
-  let active_navbar_color = __appUzOP.navbar_variant_color
+  let active_navbar_color = __uzopMain.navbar_variant_color
   
   if ($mainheader[0]){
     $mainheader[0].classList.forEach(function (className) {
@@ -650,17 +650,17 @@
   }, true)
     .on('change', function(){
       let color = $(this).find('option:selected').attr('class')
-      if(__appUzOP.accent_color_class){
-        $logo.removeClass(__appUzOP.accent_color_class)
-        $cboAccentColors.removeClass(__appUzOP.accent_color_class)
+      if(__uzopMain.accent_color_class){
+        $logo.removeClass(__uzopMain.accent_color_class)
+        $cboAccentColors.removeClass(__uzopMain.accent_color_class)
       }
-      __appUzOP.accent_color_class = color;
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
+      __uzopMain.accent_color_class = color;
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
       $body.addClass(color)
     })
   $container.append( $cboAccentColors )
   
-  let active_accent_color = __appUzOP.accent_color_class??null;
+  let active_accent_color = __uzopMain.accent_color_class??null;
   if ($body[0]) {
     $body[0].classList.forEach(function (className) {
       if (accent_colors.indexOf(className) > -1 && active_accent_color === null) {
@@ -681,7 +681,7 @@
   let $sidebar_variants_dark = $('<div />', {class: 'd-flex'})
   $container.append($sidebar_variants_dark)
   let $cboDarkSidebrColorss = createSkinBlock(sidebar_colors, function () {
-    let color = $(this).find('option:selected').attr('class')??__appUzOP.sidebar_dark_color??'bg-';
+    let color = $(this).find('option:selected').attr('class')??__uzopMain.sidebar_dark_color??'bg-';
     let sidebar_class = 'sidebar-dark-' + color.replace('bg-', '')
     let $sidebar = $mainsidebar
     sidebar_skins.forEach(function (skin) {
@@ -697,17 +697,17 @@
   }, true)
     .on('change', function(){
       let color = $(this).find('option:selected').attr('class')
-      if(__appUzOP.sidebar_dark_color){
-        $mainsidebar.removeClass(__appUzOP.sidebar_dark_color)
-        $cboDarkSidebrColorss.removeClass(__appUzOP.sidebar_dark_color)
+      if(__uzopMain.sidebar_dark_color){
+        $mainsidebar.removeClass(__uzopMain.sidebar_dark_color)
+        $cboDarkSidebrColorss.removeClass(__uzopMain.sidebar_dark_color)
       }
-      __appUzOP.sidebar_dark_color = color;
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
+      __uzopMain.sidebar_dark_color = color;
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
       $mainsidebar.addClass(color)
     })
   $container.append($cboDarkSidebrColorss)
   
-  let active_sidebar_dark_color = __appUzOP.sidebar_dark_color??null;
+  let active_sidebar_dark_color = __uzopMain.sidebar_dark_color??null;
   
   if($mainsidebar[0]){
     $mainsidebar[0].classList.forEach(function(className){
@@ -782,7 +782,7 @@
   
   let $brand_variants = createSkinBlock(logo_skins, function () {
     var color = $(this).find('option:selected').attr('class')??null;
-    if(!color) {color = __appUzOP.brand_variant;}
+    if(!color) {color = __uzopMain.brand_variant;}
     
     if (color === 'navbar-light' || color === 'navbar-white') {
       $logo.addClass('text-black')
@@ -803,17 +803,17 @@
     .append($clear_btn)
     .on('change', function(){
       let color = $(this).find('option:selected').attr('class')
-      if(__appUzOP.brand_variant){
-        $logo.removeClass(__appUzOP.brand_variant)
-        $brand_variants.removeClass(__appUzOP.brand_variant)
+      if(__uzopMain.brand_variant){
+        $logo.removeClass(__uzopMain.brand_variant)
+        $brand_variants.removeClass(__uzopMain.brand_variant)
       }
-      __appUzOP.brand_variant = color;
-      _l._jCookie.lcStor(appKEY, JSON.stringify(__appUzOP));
+      __uzopMain.brand_variant = color;
+      _l._jCookie.lcStor(appKEY, JSON.stringify(__uzopMain));
       $logo.addClass(color)
     })
   $container.append($brand_variants)
   
-  let active_brand_color = __appUzOP.brand_variant??null
+  let active_brand_color = __uzopMain.brand_variant??null
   
   if ($logo[0]){
     $logo[0].classList.forEach(function(className){

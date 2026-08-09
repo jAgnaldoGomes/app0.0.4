@@ -35,12 +35,12 @@
 
     <script type="text/javascript">
 
-      // <editor-fold defaultstate="collapsed" desc="... Variáveis locais"> //GEN-BEGIN:Variáveis locais
-      let
-        // ioTitle        = 'MAPACORTE',
-        _obScales = {}, // Armazena e persiste o controle de zoom de cada mapa individualmente
-        _pop = {
-          contextMenu: async function(e, objDiv){
+    // <editor-fold defaultstate="collapsed" desc="... Variáveis locais"> //GEN-BEGIN:Variáveis locais
+    let
+      // ioTitle        = 'MAPACORTE',
+      _obScales = {}, // Armazena e persiste o controle de zoom de cada mapa individualmente
+      _pop = {
+        contextMenu: async function(e, objDiv){
             // criar menu dinamicamente, conforme a necessidade do formulário em exibição
             let oSrc = await _l.parseEvtFindClass(e, 'cut-rect');
             // console.log(`oSrc:`, oSrc)
@@ -49,20 +49,26 @@
             const $elCUT = $(oSrc.trgCUT)[0].obj;
             const ordMAPA = $elCUT.getAttribute('data-ordmapa');
             const ordPECA = $elCUT.getAttribute('data-ordpeca');
-            const nome = $elCUT.getAttribute('data-nome');//$($elCUT[0]).attr('data-nome');
+            const nome = $elCUT.getAttribute('data-nome');
             const emChapa = ($elCUT.parentElement.classList ?? []).contains('plate')
 
             let html = `<span class="dropdown-item dropdown-header bg-light text-dark font-weight-bold">Peça: ${nome}</span>`;
 
             if(emChapa){
-              html += `<a class="dropdown-item text-danger" href="#" onclick="_fnc.mapaCorte.dropzone.move2Container(${ordMAPA}, ${ordPECA})">
-    <i class="fas fa-box-open mr-2"> </i> Mover para o Container </a>
-    <div class="dropdown-divider"> </div>`;
+              html += `<a class="dropdown-item text-danger" href="#" onclick="_fnc._dropzone.add2DropZone(${ordMAPA}, ${ordPECA})">
+        <i class="fas fa-box-open mr-2"> </i> Mover para o Container </a>
+        <div class="dropdown-divider"> </div>
+        <a class="dropdown-item text-muted" href="#" onclick="_fnc._transferirPeca(${ordMAPA}, ${ordPECA})">
+        <i class="fas fa-arrows-alt mr-2"> </i> Transferir para a montagem...</a>
+        <div class="dropdown-divider"> </div>`;
             }
-            else{
+            else       {
               html += `<a class="dropdown-item text-muted disabled" href="#">
-    <i class="fas fa-arrows-alt mr-2"> </i> Arraste de volta para o mapa </a>
-    <div class="dropdown-divider"> </div>`;
+        <i class="fas fa-arrows-alt mr-2"> </i> Arraste de volta para o mapa </a>
+        <div class="dropdown-divider"> </div>
+        <a class="dropdown-item text-muted" href="#" onclick="_fnc._transferirPeca(${ordMAPA}, ${ordPECA})">
+        <i class="fas fa-arrows-alt mr-2"> </i> Transferir para a montagem...</a>
+        <div class="dropdown-divider"> </div>`;
             }
 
             menu.innerHTML = html;
@@ -77,20 +83,358 @@
 
             setTimeout(() => document.addEventListener('click', fecharMenu), 10);
           },
+      },
+      actionCod = parseInt('<%= params.actionCod ?? 2 %>'), cfg = {}, cMenu = null,
+      hrStart = new Date().toLocaleString().split(',')[0],
+      idPROJ = parseInt('<%= params.idPROJ ?? 0 %>'),
+      idMONT = parseInt('<%= params.idMONT ?? 0 %>'),
+      iORDER = parseInt('<%= params.iORDER ?? 0 %>'),
+      idPROD = parseInt('<%= params.idPROD ?? 0 %>'),
+      fl = '<%= __filename.toString().split("\\").slice(- 3).join("/") %>',
+      minhaMaquina = `<%= process.env.COMPUTERNAME %>`,
+      prdHumanStatus = {0: 'Planejamento', 1: 'Aguardando', 2: 'Produzido', 3: 'Perda lançada'},
+      producaoStatus = {0: 'plan', 1: 'pending', 2: 'done', 3: 'fault'},
+      statusProducao = {'plan': 0, 'pending': 1, 'done': 2, 'fault': 3};
+    // </editor-fold>//GEN-END:Variáveis locais
+
+    var
+        _dataMaps  = {
+          addRect: async function(newRect)   {
+            if(DBUG) console.log(`[>>>] addRect newRect: `, JSON.stringify(newRect))
+            newRect.ordPECA = _dataMaps.mapas[newRect.ordMAPA-1].rects.length+1
+            _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1] = JSON.parse(JSON.stringify(newRect));
+            _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].ordMAPA = parseInt(_dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].ordMAPA)
+            _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].height = parseInt(_dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].height)
+            _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].width = parseInt(_dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1].width)
+            if(DBUG) console.log(`[<<<] addRect newRect: `, newRect,'\n[<<<]           added: ', _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1]);
+          },
+
+          /**
+           * @objGRP objeto contendo informações:
+           *            dscGrp: 'Denominação do Grupo',
+           *            arrMNTs: [1, 2, ... N]
+           */
+          criaEtiquetas: async function(codMONT){
+
+            // aciona a criação de etiquetas para a montagem direto na api do sistema
+            fetch('/api/etiquetas', {
+              method : 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body   : JSON.stringify({codMONT: codMONT})
+            })
+              .then( res => res.json() )
+              .then( data => {
+                console.log(`Etiquetas criadas dataRETURN: `, data)
+              })
+              .catch( err => {
+                _l.swall.addSwallMessage(
+                  null, '',
+                  '<div style="background:red;"><br><br>Erro ao adicionar Item da Montagem!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                )
+                if(DBUG) console.log(`erro na recuperação do material:`, err)
+                return false;
+              })
+
+          },
+          getRect: function(ordMAPA, ordPECA){
+            return _dataMaps.mapas[ordMAPA-1]?.rects[ordPECA-1]??null;
+          },
+          getTblItens: async function(ordMAPA){
+            if(DBUG) console.log(`[>>>] getTblItens: ${ordMAPA}`)
+            let
+              tblItens = document.getElementById(`tblItens_${ordMAPA-1}`);
+            if (tblItens) tblItens.remove();
+            tblItens = document.createElement('table');
+            tblItens.setAttribute('id', `tblItens_${ordMAPA-1}`)
+            tblItens.classList = 'tblStyle';
+            if (tblItens){
+              if(DBUG) console.log(`[>>>] getTblItens call _fnc._mapa.tblItns(${ordMAPA-1})`)
+              tblItens.innerHTML = await _fnc._mapa.tblItns(ordMAPA-1);
+              if(DBUG) console.log(`[<<<] getTblItens retorno _fnc._mapa.tblItns(${ordMAPA-1})`)
+            }
+            if(DBUG) console.log(`[<<<] getTblItens`)
+            return tblItens
+          },
+          /**
+           * para executar esta função preciso de:
+           * codMAT   : localizar o codMAT associado ao cod_produto;                                                        ==> OK
+           *             ==> caso não seja encontrado, deve-se inserir um registro com os dados em _dataMaps.info           ==> OK
+           * codMatWH : Localizar o codMatWH referente à medida de cada chapa utilizada                                     ==> OK
+           *             ==> caso não seja encontrado, deve-se inserir um registro com os dados em _dataMaps.mapas[N].Chapa ==> OK
+           * *********** VERIFICAR ELIMINAÇÃO DE codMT E UTILIZAR O COD_PRODUTO
+           */
+          save2db: async function(){
+            /*if(DBUG)*/ console.log(`[>>>] save2db`)
+            let flagERR = 0, codMat = null, codMatWH = null, oW = 0, oH = 0,
+              otmz = {
+                dsc_prj      : `Descrição do projeto ${_dataMaps.info.idPROJ}`,
+                per_aprov    : _dataMaps.info.aprov,
+                DT_INI_CALC  : `${new Date().toISOString().split('T')[0]}`,
+                HR_INI_CALC  : `${(new Date().toISOString().split('T')[1]).split('.')[0]}`,
+                TEMPO_CALC   : 0,
+                STATUS       : null,
+                PCS_SEL      : _dataMaps.info.itnTOT,
+                PCS_POS      : (_dataMaps.info.itnTOT-_dataMaps.info.itensNP),
+                PEDIDOS      : _dataMaps.info.idPROJ,
+                BOR_PC_L     : 0,
+                BOR_PC_H     : 0,
+                PermitirRepNP: 0,
+                ArqPRJ_CC    : null
+              },
+              itnPed = {}, codOTMZ=0, codPED=0;
+
+            // cria o registro em 'tb_otmz'
+            await fetch('/otimiza', {
+              method : 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body   : JSON.stringify(otmz)
+            })
+              .then(res => res.json())
+              .then(async data => {
+                codOTMZ = data.codOTMZ;
+                codPED = data.codPED;
+              })
+              .catch(     err  => {
+                _l.swall.addSwallMessage(
+                  null, '',
+                  '<div style="background:red;"><br><br>Erro ao criar OTIMIZAçÂO!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                )
+                if(DBUG) console.log(`erro na recuperação do material:`, err)
+                return false;
+              });
+
+            // registro adicionado em tb_otmz e tb_ped...
+            if (codOTMZ && codPED){
+              // recupera o cod_mat associado ao codPROD
+              await fetch(`/api/mat`, {
+                method : 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body   : JSON.stringify({matDSC: `${_dataMaps.info.mat[0]}`})
+              })
+                .then(res => res.json())
+                .then(async data => {
+                  if( !(data.success ?? false) ){
+                    // material não localizado, adicionar um novo registro em tb_mat
+                    let itnMAT = {
+                      dsc_mat    : `${_dataMaps.info.mat[0]}`,
+                      cod_produto: _dataMaps.mapas[0].rects[0].data.codPRD
+                    }
+                    await fetch('/api/mat', {
+                      method : 'POST',
+                      headers: {'Content-Type': 'application/json'},
+                      body   : JSON.stringify(itnMAT)
+                    })
+                      .then(res => res.json())
+                      .then(data  => {
+                        codMat = data.insertId
+                      })
+                      .catch(err  => {
+                        _l.swall.addSwallMessage(
+                          null, '',
+                          '<div style="background:red;"><br><br>Erro ao adicionar NOVO MATERIAL!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                        )
+                        if(DBUG) console.log(`erro na recuperação do material:`, err)
+                        return false;
+                      })
+                  }
+                  else                          {
+                    codMat = data.codMat
+                  }
+                })
+                .catch(     err  => {
+                  _l.swall.addSwallMessage(
+                    null, '',
+                    '<div style="background:red;"><br><br>Erro ao recuperar MATERIAL!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                  )
+                  if(DBUG) console.log(`erro na recuperação do material:`, err)
+                  return false;
+                })
+
+              // codMAT identificado
+              if (codMat){
+                // adiciona os itens que forma otimizados num PEDIDO,
+                // que era a entrada para a otimização. VERIFICAR ELIMINAÇÃO DESTA TABELA.
+                let lstItens = await _fnc.mapaCorte.listItensFromMapas();
+                lstItens.sort((a, b) => (a.iORD) - (b.iORD))
+                console.log(`lstItens:`, lstItens)
+
+                for(let itn of lstItens){
+                  let binaryPRC = 8193; // padrão: CT + ET
+
+                  itnPed = {
+                    cod_ped    : codPED,
+                    st_item    : 1,
+                    cod_itemCC : itn.iORD,
+                    qtd_item   : itn.qtd,
+                    w_item     : itn.width,
+                    h_item     : itn.height,
+                    dsc_item   : itn.dsc,
+                    n_ap       : 0,
+                    cod_mat    : codMat,
+                    n_pos      : 0,
+                    binary_proc: binaryPRC
+                  }
+                  if(DBUG)
+                    console.log(`fl:${fl} itnPed adicionar item ao pedido: `, itnPed)
+
+                  fetch('/api/prj_itn', {
+                    method : 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body   : JSON.stringify(itnPed)
+                  })
+                    .then(res => res.json())
+                    .then((data) => {
+                      console.log(`fl:${fl} itnPed adicionado ==> data: `, data)
+                      itn.cod_peditn = data.insertId
+                    })
+                    .catch(err   => {
+                      _l.swall.addSwallMessage(
+                        null, '',
+                        '<div style="background:red;"><br><br>Erro ao Adicionar item do Pedido!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                      )
+                      if(DBUG) console.log(`erro na recuperação do material:`, err)
+                      return false;
+                    })
+                }
+
+                for(const mapa of _dataMaps.mapas){
+
+                  if(( !codMatWH) || (oW !== mapa.maxWidth) || (oH !== mapa.maxHeight)){
+                    let rsMatWH = await
+                      fetch(`/api/matwh`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body   : JSON.stringify({matCOD:codMat, matW:mapa.maxWidth, matH:mapa.maxHeight})
+                      })
+                        .then(res => {return res.json()})
+
+                    if( !(rsMatWH ?? null)){
+                      //if(DBUG)
+                      console.log(`ADICIONAR MEDIDA: ${codMat}/${mapa.maxWidth}/${mapa.maxHeight}`)
+                      // medida não localizada, incluir registo
+                      rsMatWH =
+                        await fetch(`/api/matwh`, {
+                          method: 'PUT',
+                          headers: {'Content-Type': 'application/json'},
+                          body   : JSON.stringify({matCOD:codMat, matW:mapa.maxWidth, matH:mapa.maxHeight})
+                        })
+                          .then(res => {return res.json()})
+                      //if(DBUG)
+                      console.log(`rsMatWH inclusão matWH ${codMat}/${mapa.maxWidth}/${mapa.maxHeight}\n`, rsMatWH)
+
+                      codMatWH = rsMatWH.insertId;
+                    }
+                    else                   {
+                      //if(DBUG)  // retorna somento o primeiro registro encontrado
+                      console.log(`rsMatWH leitura matWH::`, rsMatWH[0])
+                      codMatWH = rsMatWH[0].codMatWH;
+                    }
+
+                  }
+
+                  let mont = {
+                    cod_otmz  : codOTMZ,
+                    cod_mat_WH: codMatWH,
+                    num_mont  : parseInt(mapa.sIdx),
+                    qtd_mont  : mapa.Qtd,
+                    per_aprov : (mapa.p_aprov * 100),
+                    new_nMont : parseInt(mapa.sIdx)
+                  }
+
+                  console.log(`mont para salvar:`, mont)
+                  await fetch('/api/mont', {
+                    method : 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body   : JSON.stringify(mont)
+                  })
+                    .then(res => res.json())
+                    .then(async(data) => {
+                      console.log(`mont adicionado ==> data: `, data)
+                      if(data.success){
+                        let codMONT = data.cod_mont, idx = 0, arrMNTs = [];
+                        // inserir os itens da montagem...
+                        for ( let pc of mapa.rects ){
+                          idx++;
+                          // console.log(`pc to add tb_mont_x_peditn:`, pc)
+                          let item = {
+                            cod_mont       : codMONT,
+                            TipItem        : 1,
+                            x              : pc.x,
+                            y              : pc.y,
+                            l              : pc.width,
+                            h              : pc.height,
+                            Idt_rotacionado: (pc.rot?1:0),
+                            num_ordem      : idx,
+                            cod_peditn     : lstItens[pc.iORD-1].cod_peditn,
+                            cod_pcpitn     : -1
+                          };
+                          // console.log(`ADICIONANDO item de montagem:`, item)
+                          fetch('/api/mont_itn', {
+                            method : 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body   : JSON.stringify(item)
+                          })
+                            .then( res => res.json() )
+                            .then( data => { console.log(`Criar as Etiquetas para o cod_MntxPedItn ==> data:`, data); })
+                            .catch( err => {
+                              _l.swall.addSwallMessage(
+                                null, '',
+                                '<div style="background:red;"><br><br>Erro ao adicionar Item da Montagem!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                              )
+                              if(DBUG) console.log(`erro na recuperação do material:`, err)
+                              return false;
+                            })
+                        }
+
+                        console.log(`Criar as Etiquetas da montagem ${mapa.numMONT}.`)
+                        // adicionar as etiquetas da montagem: codMONT
+                        await _dataMaps.criaEtiquetas(codMONT)
+                      }
+                      else            {
+                        console.log(`=== >>> ERROR:`, data)
+                        _l.swall.addSwallMessage(
+                          null, '',
+                          '<div style="background:red;"><br><br>Erro no procedimento!<br><br>CONFIRA!!!<bold><br><br>${JSON.stringify(data)}<br><br><br></bold></div>'
+                        )
+                        flagERR = true;
+                      }
+                    })
+                    .catch(      err  => {
+                      _l.swall.addSwallMessage(
+                        null, '',
+                        '<div style="background:red;"><br><br>Erro ao criar MONTAGEM!<br><br><bold><br><br>${err.responseText}<br><br><br></bold></div>'
+                      )
+                      if(DBUG) console.log(`erro na recuperação do material:`, err)
+                      return false;
+                    });
+                  if(flagERR) break;
+                }
+
+              }
+
+
+            }
+            // if(DBUG)
+              console.log(`save2db [<<<]`)
+          },
+          updIdx : async function(rects){
+            if(DBUG) console.log(`[>>>] updIdx`)
+            rects = rects.sort((a, b) => (a.ordPECA) - (b.ordPECA))
+            Object.keys(rects).forEach( (rect,idx)=>{
+              if(DBUG) console.log(`tblItens old rect[${idx}].ordPECA: ${rects[rect].ordPECA}`)
+              rects[rect].ordPECA = idx+1;
+              if(DBUG) console.log(`tblItens new rect[${idx}].ordPECA: ${rects[rect].ordPECA}`)
+            } )
+            if(DBUG) console.log(`[<<<] updIdx`)
+            return rects;
+          },
+          updRect: async function(newRect)   {
+            if(DBUG) console.log(`[>>>] updRect newRect: `, JSON.stringify(newRect))
+            _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1] = JSON.parse(JSON.stringify(newRect));
+            if(DBUG) console.log(`[<<<] updRect newRect: `, newRect,'\n[<<<]         updated: ', _dataMaps.mapas[newRect.ordMAPA-1].rects[newRect.ordPECA-1]);
+          },
         },
-        actionCod = parseInt('<%= params.actionCod ?? 2 %>'), cfg = {}, cMenu = null,
-        hrStart = new Date().toLocaleString().split(',')[0],
-        idPROJ = parseInt('<%= params.idPROJ ?? 0 %>'),
-        idMONT = parseInt('<%= params.idMONT ?? 0 %>'),
-        iORDER = parseInt('<%= params.iORDER ?? 0 %>'),
-        idPROD = parseInt('<%= params.idPROD ?? 0 %>'),
-        fl = '<%= __filename.toString().split("\\").slice(- 3).join("/") %>',
-        minhaMaquina = `<%= process.env.COMPUTERNAME %>`,
-        prdHumanStatus = {0: 'Planejamento', 1: 'Aguardando', 2: 'Produzido', 3: 'Perda lançada'},
-        producaoStatus = {0: 'plan', 1: 'pending', 2: 'done', 3: 'fault'},
-        statusProducao = {'plan': 0, 'pending': 1, 'done': 2, 'fault': 3};
-      // </editor-fold>//GEN-END:Variáveis locais
-      var
+        _ctnrMapas = document.getElementById('fabric-plates-container'),
         _elements  = {
           //$divInfo      : $('#divInfo'), $divOperador : $('#divOperador'), $opStatus  : $('#op-status'),
           $opNome       : $('#op-nome'),
@@ -98,49 +442,463 @@
           $divHistorico : $('#divHistorico'),
           $log          : $('#log_producao'),
           $dropZone     : document.getElementById('divDropZone'),
+          $tagCtlSideBar: '[data-widget="control-sidebar"]'
+
         },
-        _dataMaps  = {},
-        _ctnrMapas = document.getElementById('fabric-plates-container');
         _fnc = {
           _dropzone             : {
-            lstItns        : [],
-            add            : function(rect){
-              this.lstItns.push(rect)
+            lst            : [],
+            add            : async function(item){
+              if( !item.status ) item.status = (item.data.status??(item.status??0))
+              this
+                .makeDivPeca()
+                .then(() => {
+                    /* construiu o item na dropzone... remover ele do mapa de origem */
+                })
+              return true;
             },
-            makeDivPeca    : async function(dropzoneLstIdx){ return _fnc.mapaCorte.makeDivPeca(this.lstItns[dropzoneLstIdx])}
+            add2DropZone   : function(ordMAPA,ordPECA){
+              if(DBUG) console.log(`[>>>] _dropzone.add2DropZone(ordMAPA:${ordMAPA}, ordPECA:${ordPECA})`,)
+              if (!_elements.$dropZone) _elements.$dropZone = document.getElementById('divDropZone')
+              if( !_elements.$dropZone ) {
+                if(DBUG) console.log(`[<<<] ADD2CONTAINER. No $DROPZONE... Saindo da função...`)
+                return;
+              }
+              let el = document.querySelector(`.interact-peca[data-mapapeca="${ordMAPA}-${ordPECA}"]`);
+              if(!el)      {
+                el = document.querySelector(`.interact-peca[data-ordmapa="${ordMAPA}"][data-ordpeca="${ordPECA}"]`);
+              }
+              if( !el ) return;
+    
+              const msg = _elements.$dropZone.querySelector('.long-msg');
+              if(msg)      {
+                if(DBUG) console.log(`[###] ADD2CONTAINER. Removendo LONG-MSG...`)
+                msg.remove();
+              }
+    
+              let rect = el.dataset.jsonSRC, flxIsDZ = false;
+
+              if (rect)    {
+                // item já passou pela dropZone, logo não está na estrutura de dados
+                if(DBUG) console.log(`ADD2CONTAINER. a...`)
+                rect = JSON.parse(rect); flxIsDZ = true;
+              }
+              else         {
+                if(DBUG) console.log(`ADD2CONTAINER. b...`)
+                rect = _dataMaps.getRect(el.dataset.ordmapa, el.dataset.ordpeca)
+              }
+
+              if (!rect)   {
+                if(DBUG) console.log(`rect não identificado...`); return
+              }
+
+              if(DBUG) console.log(`_dropzone.add2DropZone call makeDivPeca(rect:${JSON.stringify(rect)})`,)
+              let div = _fnc.mapaCorte.makeDivPeca(rect);
+
+              if (!flxIsDZ){
+                if(DBUG) console.log(`ADD2CONTAINER. aa...`)
+                div.setAttribute('data-jsonSRC', JSON.stringify(rect));
+                _dataMaps.mapas[ordMAPA-1].rects.splice(ordPECA, 1)
+                if(DBUG) console.log(`rect removido de _dataMaps.mapas[${ordMAPA-1}]`)
+              }
+              else         {
+                if(DBUG) console.log(`ADD2CONTAINER. bb...`)
+                // TODO: adicionar o rect no DOM, ordMAPA e ordPECA(novo)
+              }
+              _elements.$dropZone.appendChild(div);
+    
+              if(DBUG) console.log(`ADD2CONTAINER. Removendo elemento do mapa`)
+              el.remove();
+              if(DBUG) console.log(`_dropzone.add2DropZone call _posicionarMapa(ordMAPA:${ordMAPA})`,)
+              if (!flxIsDZ) _fnc._posicionarMapa(ordMAPA)
+              if(DBUG) console.log(`_dropzone.add2DropZone [<<<]`,)
+            },
+            makeDivPeca    : async function(dropzoneLstIdx){
+              if(DBUG) console.log(`_dropzone.makeDivPeca(dropzoneLstIdx:${dropzoneLstIdx}) [>>><<<]`,)
+              return _fnc.mapaCorte.makeDivPeca(this.lst[dropzoneLstIdx])
+            },
+          },
+          _mapa                 : {
+            atualizarTelaInfo: async function(){
+              if(DBUG) console.log(`[>>>] atualizarTelaInfo`)
+              let div = '';
+              if(actionCod === - 3){
+                div = await _fnc.makeDivMontagens();
+                _elements.$divHistorico.append(div)
+              }
+              else if (actionCod===3){
+                await _fnc._producao.fillLogProducao();
+              }
+              else {
+                if(DBUG) console.log(`ATUALIZARTELAINFO ${actionCod} NO_ACTION_DEFINED DBUG: ${DBUG} <> ${false}`)
+              }
+              if(DBUG) console.log(`[<<<] atualizarTelaInfo`)
+            },
+            // <editor-fold defaultstate="collapsed" desc="... disabled function BIP"> //GEN-BEGIN:disabled function BIP
+            // bip                 : async function(status){
+            //   try{
+            //     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            //     const oscillator = audioCtx.createOscillator();
+            //     const gainNode = audioCtx.createGain();
+            //     oscillator.connect(gainNode);
+            //     gainNode.connect(audioCtx.destination);
+            //     oscillator.type = 'sine';                             // Bip agudo e curto de sucesso (Sucesso no corte)
+            //     oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota Lá (A5)
+            //     gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            //     oscillator.start();
+            //     oscillator.stop(audioCtx.currentTime + 0.15);
+            //     // }
+            //   }
+            //   catch(e){
+            //     if(DBUG) console.error("Áudio de contexto bloqueado ou indisponível.", e);
+            //   }
+            // },
+            // </editor-fold>//GEN-END:disabled function BIP
+            makeTblItemTH    : function(idxMAPA){
+              if(DBUG) console.log(`makeTblItemTH(idxMAPA: ${idxMAPA}) [>>><<<]`)
+              return `<thead><tr style="background:#808080;height: 35px;border:2px">
+              <th>Ord.</th><th>Itn.Prj.</th><th>Larg.</th><th>Alt..</th><th>Descrição.</th>
+              <th>Status.</th>${Math.abs(actionCod) === 3 ? '<th>Código de Barras.</th>' : ""}
+              </tr></thead><tbody id="bodyItems_${idxMAPA}">`
+            },
+            makeTblItemTR    : function(rect){
+              if(DBUG) console.log(`_dataMaps.makeTblItemTR [>>> rect <<<]`, rect)
+              return `
+                <tr id="itn_${rect.ordMAPA}-${rect.ordPECA}"${((rect.status ?? 1) > 1)
+                                                              ? ' class="status-' + producaoStatus[rect.status]??'done' + '" '
+                                                              : ''} style="background-color: ${rect.ordPECA % 2 === 0 ? '#e0e0e0' : '#fff'}">
+                <td>${rect.ordPECA}</td>
+                <td>${rect.iORD}</td>
+                <td>${rect.width}</td>
+                <td>${rect.height}</td>
+                <td>${(Math.abs(actionCod) === 3 ? rect.name : rect.data?.dsc??'').trim()}</td>
+                <td id="stt_${rect.ordMAPA}-${rect.ordPECA}">${prdHumanStatus[rect.status ?? 0]}</td>
+                ${Math.abs(actionCod) === 3 ? '<td>' + (rect.ordMAPA).toString().padStart(3, '0') + '.' +
+                                              rect.CodEtiqueta.toString().padStart(6, '0') + '.' +
+                                              (rect.ordPECA).toString().padStart(2, '0') + '</td>' : ''}
+              </tr>`;
+            },
+            reMakeMap        : async function(ordMAPA){
+              console.log(`[>>>] reMakeMap`)
+              let trgMAPA = document.querySelector(`.plate[data-ordmapa="${ordMAPA}"]`);
+              if (trgMAPA){
+                trgMAPA
+                  .querySelectorAll('.cut-rect')
+                  .forEach(div => {
+                    console.log(`[...] removendo peça: ${div.dataset.ordPECA}`)
+                    div.remove();
+                  });
+
+                _dataMaps.mapas[ordMAPA-1].rects.forEach( rect => {
+                  console.log(`[...] adicionando peça: ${rect.ordPECA}`)
+                  trgMAPA.appendChild( _fnc.mapaCorte.makeDivPeca(rect) )
+                })
+
+              }
+
+              console.log(`[<<<] reMakeMap`)
+            },
+            tblItns          : async function(idxMAPA){
+              if(DBUG) console.log(`[>>>] tblItns(idxMAPA: ${idxMAPA})`)
+              let strTableItens = this.makeTblItemTH(idxMAPA);
+              Object.keys(_dataMaps.mapas[idxMAPA].rects).forEach( rect=>{
+                strTableItens += this.makeTblItemTR(_dataMaps.mapas[idxMAPA].rects[rect]);
+              } )
+              if(DBUG) console.log(`[<<<] tblItns(idxMAPA: ${idxMAPA})`)
+              return strTableItens + '</tbody>'
+            },
+            updMapViewHdr    : function(){
+              _dataMaps.info.m2Chapas = 0;
+              _dataMaps.info.m2Cortes = 0
+              for( let mapa of _dataMaps.mapas ){
+                mapa.m2Itens = 0;
+                // mapa.rects.reduce((a, b) => a + (width * height), 0)
+
+                const totalItems = mapa.rects.length;
+                let completedItems = 0;//mapa.rects.filter(r => r.status === statusProducao['done']).length;
+
+                Object.keys(mapa.rects).forEach( p =>{
+                  mapa.m2Itens += (mapa.rects[p].width * mapa.rects[p].height);
+                } )
+                mapa.aprov = mapa.m2Itens / (mapa.maxWidth * mapa.maxHeight)
+                _dataMaps.info.m2Chapas += (mapa.m2Chapa * mapa.Qtd)
+                _dataMaps.info.m2Cortes += (mapa.m2Itens * mapa.Qtd)
+                document.getElementById(`mapa-${mapa.numMONT}-title`).innerHTML =`
+                Montagem: ${mapa.numMONT ?? mapa.index + 1} /
+                Qtd: ${mapa.Qtd} ==> ${mapa.Chapa}mm;
+                <span class="badge badge-info ml-2" id="aprov-plate-${mapa.index}">Aproveitamento: ${((mapa.m2Itens / mapa.m2Chapa)*100).toFixed(2)}%</span>
+                <span class="badge badge-info ml-2 no-print" id="counter-plate-${mapa.index}">Pronto: ${completedItems}/${totalItems}</span>
+                `
+              }
+              _dataMaps.info.per_aprov = ( _dataMaps.info.m2Cortes / _dataMaps.info.m2Chapas )
+
+              document.getElementById('mapa-hdrPrnt').innerHTML =`
+      <table class="tblStyle" style="border: 1px">
+        <thead><th colspan="4">Informações do processo</th></thead>
+        <tbody style="background-color: #fff">
+          <tr><td><strong>Projeto:</strong> ${_dataMaps.info.idPROJ}</td>                            <td><strong>Descrição:</strong> ${_dataMaps.info.metodo}</td></tr>
+          <tr><td><strong>Início:</strong> ${_dataMaps.info.hrStart}</td>                            <td><strong>Término:</strong> ${_dataMaps.info.hrStop}</td></tr>
+          <tr><td><strong>Qtd. Chapas:</strong> ${_dataMaps.info.chpTOT}</td>                        <td><strong>Qtd Mapas:</strong> ${_dataMaps.mapas.length}</td></tr>
+          <tr><td><strong>m2 Chapas:</strong> ${(_dataMaps.info.m2Chapas/1000000).toFixed(2)} m²</td><td><strong>m2 Itens:</strong> ${(_dataMaps.info.m2Cortes/1000000).toFixed(2)} m²</td></tr>
+          <tr><td><strong>% Aproveitamento:</strong> ${(_dataMaps.info.aprov??0).toFixed(2)}%</td>   <td><strong>Ítens N.P.:</strong> ${_dataMaps.info.itensNP.length}</td><td> </td></tr>
+        </tbody>
+      </table>
+    `
+            },
+            updTblItens      : async function(ordMAPA){
+              let tblItens = document.getElementById(`tblItens_${ordMAPA-1}`);
+              if(DBUG) console.log(`[>>>] _mapa.updTblItens call this.tblItns()`)
+              tblItens.innerHTML = await this.tblItns(ordMAPA-1);
+              if(DBUG) console.log(`[>>>] _mapa.updTblItens retorno this.tblItns`)
+            },
           },
           _otimiza              : {
-            lstItnIN       : [],
+            lst            : [],
             makeLstItensRPT: async function(){
-              /*this.lstItnIN.forEach((itn, idx) => {
+              /*this.lstItems.forEach((itn, idx) => {
                 //
               })*/
+            },
+          },
+          _producao             : {
+            qTotal         : 0,
+            qDone_         : 0,
+            qPend_         : 0,
+            qFault         : 0,
+            lst            : [],
+            add            : async function(item){
+              if(DBUG) console.log(`producao.add; Adicionando item:`, item)
+              if( !item.status ) item.status = 2
+              const qITN = _fnc._producao.lst.filter(li => li.CodEtiqueta === item.CodEtiqueta).length;
+              if(qITN === 0){
+                _fnc._producao.lst.push({
+                  CodEtiqueta: item.CodEtiqueta,
+                  serial     : item.serial,
+                  status     : item.status ?? 2,
+                  hrBaixa    : item.hrBaixa,
+                  ordMAPA    : item.ordMAPA,
+                  ordPECA    : item.ordPECA
+                })
+                // quantidade total de peças na chapa, informado na carga do mapa
+                //_fnc._producao.qTotal ++;
+                this.qPend_ += (((item.status ?? 0) === 1) ? 1 : 0);
+                this.qDone_ += (((item.status ?? 0) === 2) ? 1 : 0);
+                this.qFault += (((item.status ?? 0) === 3) ? 1 : 0);
+                await this.fillLogProducao()
+              }
+              else         {
+                if(DBUG) console.log(`producao.add ... o item já está na lista!!!`)
+                /** TODO: verificar */
+                // o tem já está na lista... o que fazer?
+                // será que dá pra confiar em algo do tipo:
+                //  duplicidade de leitura ==> cancelar a leitura??
+              }
+
+              if((idMONT > 0) && (_fnc._producao.qTotal === _fnc._producao.lst.length)){
+                // <editor-fold defaultstate="collapsed" desc="... Uso de _.swall.swallQuestionExecute()"> //GEN-BEGIN:Uso de _.swall.swallQuestionExecute()
+                  /*
+                   let config = {
+                   method        : 'GET', // 'STR' => 'POST','GET','PUT','DEL';
+                   url           : '', // 'STR' => url para execução;
+                   start_question: '', // 'STR' => questionamento inicial;
+                   button_text_OK: '', // 'STR' => texto do botão Ok;
+                   button_text_KO: '', // 'STR' => texto do botão Cancel;
+                   dialogicon    : '', // 'STR' => 'question','warning','danger','','' todo:verificar os demais;
+                   dialogwidth   : '', // 'num' => largura do dialog: Padrão 800px;
+                   dialogtitle   : '', // 'STR' => Título para o dialog inicial: Padrão: 'Confirma a execução?';
+                   action_TitleOK: '', // 'STR' => título para a mensagem de retorno OK da confirmação: Padrão: 'A ação foi executada!';
+                   action_Text_OK: '', // 'STR' => mensagem de texto para retorno OK da confirmação;
+                   action_TitleKO: '', // 'STR' => título para a mensagem de retorno KO da confirmação: Padrão: 'Erro interno!';
+                   action_Text_KO: '', // 'STR' => mensagem de texto para retorno KO da confirmação: Padrão: 'Não foi possível executar a solicitação!<br>>Informe o desenvolvedor.';
+                   action_TitleER: '', // 'STR' => título para a mensagem de retorno ERRO da confirmação: Padrão: appKEY;
+                   action_Text_ER: '', // 'STR' => mensagem de texto para retorno ERRO da confirmação: Padrão: 'Mensagem de erro não definida. Informe ao desenvolvedor.<br>Log gravado.';
+                   action_TitleNO: '', // 'STR' => título para a mensagem de retorno na negação: Padrão: 'Procedimento cancelado!';
+                   action_Text_NO: '', // 'STR' => mensagem de texto para retorno na negação: Padrão: 'As informações permanecem como estavam!';
+                   message_on_end: '', // boolean => exibir mensagem ao finalizar a execução: Padrão: TRUE;
+                   };
+                   _l.swall.swallQuestionExecute(config, arrData,timer)
+                   */
+                // </editor-fold>//GEN-END:Uso de _.swall.swallQuestionExecute()
+                _l.swall.addSwallDialog(
+                        /* title,    */ ' ',
+                        /* body,     */ `<div class="card bg-success">
+                         <div class="card-header">
+                         <strong><h2>Encerramento de produção...</h2></strong>
+                         </div>
+                         <div class="card-body"><h2>
+                           A produção desta chapa está finalizada.<br>
+                           Passe o scanner em outro código para iniciar uma nova chapa!!</h2>
+                         </div>
+                         </div>`,
+                        /* footer,   */ ``,
+                        /* icon,     */ null,
+                        /* width,    */ 900,
+                        /* position  */ 'center',
+                        /* timer     */ 5000)
+                socket.emit(`montagemFinalizada`, {idMONT})
+                //await _fnc.initPage()
+              }
+              if(DBUG) console.log(`producao.add [<<<]`)
+              return true;
+            },
+            fillLogProducao: async function(){
+              if(DBUG) console.log(`[>>>] producao.fillLogProducao`)
+              if (actionCod === 3) {
+                this.lst.sort((a, b) => (a.CodEtiqueta) - (b.CodEtiqueta))
+                _elements.$log = $('#log_producao');
+                if(_elements.$log[0]){
+                  _elements.$log.empty()
+                  for (let itn of this.lst) {
+                    _elements.$log.append(await this.makeDivItemProd(itn));
+                  }
+                }
+                else       {
+                  if(DBUG) console.log(`log_producao não localizado!!!`)
+                }
+              }
+              else                 {
+                if(DBUG) console.log(`producao.fillLogProducao ${actionCod}..., this.lst.length: ${this.lst.length}`)
+              }
+              if(DBUG) console.log(`[<<<] producao.fillLogProducao`)
+            },
+            makeDivItemProd: async function(item){
+              if(DBUG) console.log(`[>>>] producao.makeDivItemProd`, item)
+              if (!item.hrBaixa && item.data.hrBaixa)
+                item.hrBaixa = item.data.hrBaixa??prdHumanStatus[actionCod===-3?1:0]
+              if (item.status === 0) item.hrBaixa = prdHumanStatus[actionCod===-3?1:0]
+              let divItnProd = $(`<div/>`, {id: `lnItn_${Number(item.CodEtiqueta)}`, style: 'padding: 2px;', class: `producao-badge`});
+              $(divItnProd).addClass(`status-${producaoStatus[item.status]??'done'}`)
+              /** formatar para HH:MM:SS quando for telaCorte e deixar completo quando for acompanhamento */
+              divItnProd.append(`[${item.hrBaixa}] ${item.CodEtiqueta}`);
+              if(DBUG) console.log(`[<<<] producao.makeDivItemProd`)
+              return divItnProd;
             },
           },
           /**
            * Posiciona o mapa na tela quando estiver fora de exibição.
            * @param obj    Evento de clique na identificação do mapa no accordion da barra lateral quando actionCod=-3
-           *                ou ordMapa presento na peça quando movimentada.
+           *                ou ordMapa presente na peça quando movimentada.
            * @returns {Promise<void>}
            * @private
            */
           _posicionarMapa       : async function(obj){
-            let mapaId;
-            if ( typeof obj === 'number'){
-              mapaId = obj;
-            }
+            if(DBUG) console.log(`[>>>] _posicionarMapa`,)
+            let ordMAPA;
+            if(DBUG) console.log(`typeof obj: [${typeof obj}]`)
+            if ( typeof obj === 'number')      { ordMAPA = obj; }
+            else if ( typeof obj === 'string' ){ ordMAPA = Number(obj); }
             else {
               let oEvt = await _l.parseEvent(obj, 'A')
-              mapaId = oEvt.id.split('_')[1];
+              ordMAPA = oEvt.id.split('_')[1];
             }
-            let tagMapa = $(`#mapa-${mapaId}`);
-            if (tagMapa.length) {
+
+            let tagMapa = document.getElementById(`mapa-${ordMAPA}`);
+            if (!tagMapa){ console.log(`tagMapa não identificado: tagMapa = mapa-${ordMAPA}`); return}
+            let flxIsDZ = tagMapa.classList.contains('dropzone');
+            if (flxIsDZ)             { console.log(`item movimentado DA DROPZONE...`); }
+            else if (tagMapa.classList.contains('plate-wrapper')) {
               $('html, body').animate({scrollTop: $(tagMapa).offset().top - 20}, 500);
             }
             else                  {
-              console.warn(`NEW - Aviso: Elemento '#mapa-${mapaId}' não foi encontrado na página.`);
+              if(DBUG) console.warn(`NEW - Aviso: Elemento 'mapa-${ordMAPA}' não foi encontrado na página.`);
             }
+            if(DBUG) console.log(`[<<<] _posicionarMapa`,)
+          },
+          _transferirPeca       : async function(srcMAPA, srcPECA){
+            let tmp;
+            const swalWizard = Swal.mixin({
+              confirmButtonText: 'Avançar &rarr;',
+              showCancelButton: true,
+              cancelButtonText: 'Cancelar',
+              progressSteps: ['1', '2']
+            });
+            if( !srcMAPA ){
+              if(DBUG) console.log(`Informe o Código de barras da peça a ser transferida:`)
+              // Passo 1: Digitar o ID do destinatário
+              let {value: codBarra} = await swalWizard.fire({
+                title           : 'Passo 1: Identificação da peça',
+                input           : 'text',
+                inputLabel      : 'Digite o Código de Barras da peça:',
+                inputPlaceholder: 'Ex: 001.0123456.01',
+                inputValidator  : (value) => {
+                  if( !value) return 'Você precisa identificar a peça!';
+                }
+              });
+              {srcMAPA, tmp, srcPECA} codBarra.split('.')
+            }
+            let objORIG = document.querySelector(`.interact-peca[data-mapapeca="${srcMAPA}-${srcPECA}"]`);
 
+            if (!srcPECA) return; // Se cancelou no passo 1
+
+            // Passo 2: Digitar a mensagem
+            if(DBUG) console.log(`Informar a montagem destino: ${objORIG.dataset.numMONT}`)
+            const { value: trgMAPA } = await swalWizard.fire({
+              title: 'Passo 2: Destino',
+              input: 'textarea',
+              inputLabel: 'Informe o número da montagem destino:',
+              inputPlaceholder: '001',
+              inputValidator: (value) => {
+                if (!value) return 'A montagem não pode estar vazia!';
+              }
+            });
+
+            if (trgMAPA) {
+              if(DBUG) console.log(`Transferir peça...`)
+
+              let
+                mapaTRG = document.querySelector(`.plate[data-ordmapa="${trgMAPA}"]`),
+                rect  =  _dataMaps.getRect(srcMAPA, srcPECA);
+
+              rect.ordMAPA = trgMAPA;
+              rect.ordPECA = _dataMaps.mapas[trgMAPA-1].rects.length+1
+
+
+              if (mapaTRG){
+
+                if(DBUG) console.log(`_transferirPeca [...] adicionando os dados da peça na chapa nova(${trgMAPA})`)
+                await _dataMaps.addRect(rect)
+                await _dataMaps.updIdx(_dataMaps.mapas[trgMAPA-1].rects)
+                mapaTRG.appendChild(await _fnc.mapaCorte.makeDivPeca(rect))
+                await _fnc._mapa.reMakeMap(trgMAPA)
+                await _fnc._mapa.updTblItens(trgMAPA)
+
+                objORIG.remove();
+
+                if(DBUG) console.log(`_transferirPeca [...] removendo os dados da peça na chapa antiga(${srcMAPA})`)
+                _dataMaps.mapas[srcMAPA-1].rects.splice(srcPECA-1,1)
+
+                if(DBUG) console.log(`_transferirPeca [...] validando a existência de peças na origem(${srcMAPA})`)
+                if (_dataMaps.mapas[srcMAPA-1].rects.length===0){
+                  if(DBUG) console.log(`_transferirPeca [...] removendo os dados da chapa origem:(${srcMAPA})`)
+                  _dataMaps.mapas.splice(srcMAPA - 1, 1)
+                  if(DBUG) console.log(`_transferirPeca [...] removendo o HTML da chapa origem:(${srcMAPA})`)
+                  objORIG = document.querySelector(`#mapa-${srcMAPA}`)
+                  if ( objORIG ) objORIG.remove()
+                }
+                else {
+                  if(DBUG) console.log(`_transferirPeca [...] atualizando a lista de itens da chapa origem:(${srcMAPA})`)
+                  await _dataMaps.updIdx(_dataMaps.mapas[srcMAPA-1].rects)
+                  await _fnc._mapa.updTblItens(srcMAPA)
+                }
+
+                // Feedback de sucesso
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Verificar transferência!',
+                  text: `Verifique se a peça foi enviada para a montagem ${trgMAPA}.`
+                });
+                await _fnc._posicionarMapa(trgMAPA)
+                _fnc._mapa.updMapViewHdr()
+              }
+              else {
+                Swal.fire({
+                  icon: 'danger',
+                  title: 'Falha na operação!',
+                  text: `Não foi possível identificar a montagem ${trgMAPA}.`
+                });
+              }
+
+            }
           },
           clearClassByPrefix    : async function(prefixo, alvo = null){
             if( !prefixo) return;
@@ -219,9 +977,10 @@
             await _pop.contextMenu(e)
           },
           initPage              : async function(){
+            if(DBUG) console.log(`[>>>] initPage`)
             idMONT = 0;
             _elements.$opNome.empty().append(userNom)
-            if(actionCod === 2){ // Otimização para análise
+            if(actionCod === 2)     { // Otimização para análise
               _elements.$divScanner.hide();
               _elements.$divHistorico
                 .empty()
@@ -275,34 +1034,38 @@
           </h4></p>
       </div>
   </div>`;
+            if(DBUG) console.log(`[<<<] initPage`)
           },
           makeDivMontagens      : async function(){
+            if(DBUG) console.log(`[>>>] makeDivMontagens`)
             let div00 = $(`<div/>`, { class:'card'});
+
             if(actionCod === - 3){
               // console.log(`makeDivMontagens ${actionCod} ..`)
               _elements.$divScanner.hide();
               _elements.$divHistorico.empty().append(`<h5>Montagens da Otimização</h5>`)
-              let numMONT = 0,
+              let
                 //div01 = $(`<div/>`, { class:'card-header'}).append(`<h3 class="card-title">Mapas de Corte</h3>`),
                 div02 = $(`<div/>`, { class:'card-body'}),
                 div03 = $('<div/>', { id: `accordion`}),
                 div04 = $(`<div/>`, { class:'card card-primary'});
               for(let mapa of _dataMaps.mapas){
-                numMONT = mapa.numMONT;
                 let
                   div05 = $(`<div/>`, { class:'card-header'}).append(
                     $(`<h2 class="card-title w-100"/>`)
                       .append(
-                        $(`<a id="lnk_${numMONT}" class="d-block w-100" data-toggle="collapse" href="#collapse-${numMONT}">Montagem ${numMONT}</a>`)
+                        $(`<a id="lnk_${mapa.numMONT}" class="d-block w-100" data-toggle="collapse" href="#collapse-${mapa.numMONT}">Montagem ${mapa.numMONT}</a>`)
                         .on('click', (e)=>{ e.preventDefault(); _fnc._posicionarMapa(e) }),
                       )
                   ),
-                  div06 = $(`<div id="collapse-${numMONT}" class="collapse${numMONT===1?' show':''}" data-parent="#accordion"/>`),
+                  div06 = $(`<div id="collapse-${mapa.numMONT}" class="collapse${mapa.numMONT===1?' show':''}" data-parent="#accordion"/>`),
                   div07 = $(`<div class="card-body">`);
                 for (let pc of mapa.rects){
-                  console.log(`pc para DivItemProd:`, pc)
+                  if(DBUG) console.log(`pc para DivItemProd:`, pc)
                   mapa.rects.sort((a, b) => (a.CodEtiqueta) - (b.CodEtiqueta))
-                  div07.append(await _fnc.mapaCorte.producao.makeDivItemProd(pc))
+                  if(DBUG) console.log(`[>>>] makeDivMontagens chamando _fnc._producao.makeDivItemProd`)
+                  div07.append(await _fnc._producao.makeDivItemProd(pc))
+                  if(DBUG) console.log(`[<<<] makeDivMontagens chamando _fnc._producao.makeDivItemProd`)
                 }
                 div04.append(div05).append(div06.append(div07))
               }
@@ -314,72 +1077,22 @@
                 .append(`<hr><strong>ActionCOD: ${actionCod}</strong><br><p>(makeDivMontagens)<br>Criar a lista com base na produção...</p></hr>`)
             }
 
+            if(DBUG) console.log(`[<<<] makeDivMontagens`)
             return $('<div id="log_producao" style="padding:3px; align-items: center">').append(div00)
           },
           mapaCorte             : {
-            atualizarTelaInfo   : async function(){
-              let div = '';
-              if(actionCod === - 3){
-                div = await _fnc.makeDivMontagens();
-                _elements.$divHistorico.append(div)
-              }
-              else if (actionCod===3){
-                 await _fnc.mapaCorte.producao.fillLogProducao();
-              }
-              else {
-                console.log(`ATUALIZARTELAINFO ${actionCod} NO_ACTION_DEFINED`)
-              }
-            },
-            // <editor-fold defaultstate="collapsed" desc="... disabled function BIP"> //GEN-BEGIN:disabled function BIP
-            bip                 : async function(status){
-              try{
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                oscillator.type = 'sine';                             // Bip agudo e curto de sucesso (Sucesso no corte)
-                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota Lá (A5)
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.15);
-                // }
-              }
-              catch(e){
-                console.error("Áudio de contexto bloqueado ou indisponível.", e);
-              }
-            }, // </editor-fold>//GEN-END:disabled function BIP
-            changes2db          : function(){
-              const pecaId = document.getElementById('modal-peca-id').value;
-              const acao = document.getElementById('modal-servico-acao').value;
-              const observacao = document.getElementById('modal-servico-obs').value;
-              fetch('/api/otimiza', {
-                method : 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body   : JSON.stringify({
-                  pecaId,
-                  acao,
-                  observacao
-                })
-              })
-                .then(res => res.json())
-                .then(data => {
-                  if(data.success){
-                    $('#modal-apontamento-servico').modal('hide');
-                    toastr.success('Apontamento técnico gravado com sucesso!');
-                  }
-                });
-            },
-            changeStatus        : async function(CodEtiqueta, novoStatus){
-              const elPeca = document.querySelector(`[data-codetiqueta="${CodEtiqueta}"]`),
-                elItem = document.querySelector(`[id="itn_${CodEtiqueta}"]`);
+            changeStatus        : async function(CodEtiqueta, novoStatus, rect){
+              if(DBUG) console.log(`[>>>] changeStatus(CodEtiqueta:${CodEtiqueta}, novoStatus:${novoStatus})`)
+
+              const elPeca = document.querySelector(`[data-mapapeca="${rect.ordMAPA}-${rect.ordPECA}"]`),
+                elItem = document.querySelector(`[id="itn_${rect.ordMAPA}-${rect.ordPECA}"]`);
 
               if(elPeca && elItem){
                 // 0. Atualiza a linha do item
                 await _fnc.clearClassByPrefix('status-', elItem)
                 await _fnc.clearStyleByPrefix('background', elItem)
                 elItem.classList.add(`status-${producaoStatus[novoStatus]}`);
-                let elLN = document.querySelector(`[id=stt_${CodEtiqueta}]`)
+                let elLN = document.querySelector(`[id=stt_${rect.ordMAPA}-${rect.ordPECA}]`)
                 if(elLN) elLN.innerHTML = prdHumanStatus[novoStatus]
                 let elDIVPC = document.querySelector(`[id=lnItn_${CodEtiqueta}]`)
                 if(elDIVPC) elDIVPC.classList.add(`status-${producaoStatus[novoStatus]}`);
@@ -409,86 +1122,30 @@
                   if(badge) badge.innerText = `Pronto: ${prontos} / ${total}`;
                 }
                 // 4. Emite aviso sonoro para o operador de produção
-                await _fnc.mapaCorte.bip(producaoStatus[novoStatus]);
+                // await _fnc.mapaCorte.bip(producaoStatus[novoStatus]);
               }
-
+              if(DBUG) console.log(`[<<<] changeStatus`)
             },
             changeZoom          : async function(plateIndex, amount, _dataMaps){
+              if(DBUG) console.log(`[>>>] changeZoom`)
               const newScale = _obScales[plateIndex] + amount;
               if(newScale >= 0.05 && newScale <= 0.75){
                 _obScales[plateIndex] = newScale;
-                await this.refreshMap(plateIndex, _dataMaps);
+                await this.refreshMap(plateIndex);
               }
-            },
-            dropzone            : {
-              add               : {
-                qtdITENS      : 0,
-                lstITENS      : [],
-                add           : async function(item){
-                  // verificar se já existe o item na lista ..
-                  if( !item.status ) item.status = 2
-                  this
-                    .makeITEM()
-                    .then(() => {
-                      /* construiu o item na dropzone... remover ele do mapa de origem */
-                    })
-                  return true;
-                },
-              },
-              add2DropZone      : function(rect){
-                if (!_elements.$dropZone) _elements.$dropZone = document.getElementById('divDropZone')
-                if( !_elements.$dropZone ) {
-                  console.log(`ADD2CONTAINER. No $DROPZONE... Saindo da função...`)
-                  return;
-                }
-                let el = document.querySelector(`[data-mapapeca="###...###"]`);
-                if(typeof rect === 'string'){
-                  el = document.querySelector(`.interact-peca[data-mapapeca="${rect}"]`);
-                }
-                else                        {
-                  el = document.querySelector(`.interact-peca[data-mapapeca="${rect.ordMAPA}-${rect.ordPECA}"]`);
-                }
-                if( !el ) return;
-
-                const msg = _elements.$dropZone.querySelector('.long-msg');
-                if(msg) {
-                  console.log(`ADD2CONTAINER. Removendo LONG-MSG...`)
-                  msg.remove();
-                }
-
-                console.log(`ADD2CONTAINER. Criando uma nova peça...`)
-                rect = _dataMaps.getRect(rect.ordMAPA, rect.ordPECA)
-                let div = _fnc.mapaCorte.makeDivPeca(rect);
-                // criar uma classe pra identificar NA_DROPZONE
-                div.setAttribute('data-json-orig', JSON.stringify(rect));
-                console.log(`dropzone.ADD2CONTAINER. Adicionando na dropzone a nova peça...`)
-                _elements.$dropZone.appendChild(div);
-                // remover somente após adicionar a nova peça na dropzone
-                console.log(`ADD2CONTAINER. Removendo elemento do mapa`)
-                el.remove();
-              },
-              makeITEM          : async function(){
-                this.lstITENS.forEach((itn) => {
-                  console.log(`exibir o item na dropzone:`, itn)
-                })
-              },
-              move2Container    : function(ordMAPA,ordPECA){
-                let el = document.querySelector(`[data-mapapeca="${ordMAPA}-${ordPECA}"]`)
-                console.log(`move2Container(ordMAPA:${ordMAPA}, ordPECA:${ordPECA}), el:`, el)
-                let rect = _dataMaps.getRect(parseInt(el.getAttribute('data-ordmapa')),parseInt(el.getAttribute('data-ordpeca')))
-                this.add2DropZone(rect);
-                _fnc._posicionarMapa(rect.ordMAPA)
-              },
+              if(DBUG) console.log(`[<<<] changeZoom`)
             },
             getData             : async function(actionCod = 0, idPROJ = null, idMONT = null, iORDER = null, idPROD = null){
               let url;
-              url = `${HOST_URL}/api/packerOtmz/${actionCod}/${idPROJ}/${idMONT ?? 0}/${iORDER ?? 0}/${idPROD ?? 0}`
-              return await fetch(`${url}`)
+              url = `/api/packerOtmz/${actionCod}/${idPROJ}/${idMONT ?? 0}/${iORDER ?? 0}/${idPROD ?? 0}`
+              return await fetch(`${url}`,{method: 'GET'/*, credentials: 'include'*/})
                 .then(async data => { return data.json() })
             },
             giraItem            : async function(e){
               let el = e.target ?? e;
               let rect = _dataMaps.getRect(parseInt(el.getAttribute('data-ordmapa')),parseInt(el.getAttribute('data-ordpeca')))
+              if (!rect) return;
+              if(DBUG) console.log(`[>>>] giraItem rect:`, rect)
               // console.log(`giraItem... conferindo status do item: ${rect.status}`)
               if( !!!rect.status) rect.status = 0
               rect.rot = !rect.rot;
@@ -497,6 +1154,7 @@
               await _fnc.mapaCorte.setInnerHtml(el, rect);
               await _fnc.clearClassByPrefix('status-', el)
               el.className = `cut-rect interact-peca text-white status-${producaoStatus[rect.status]}`;
+              if(DBUG) console.log(`[<<<] giraItem`)
             },
             initInteractJS      : function(){
               if(actionCod === 3) return;
@@ -507,6 +1165,7 @@
                   inertia  : true,
                   listeners: {
                     start(event){
+                      if(DBUG) console.log(`interact('.interact-peca').draggable.listeners START:`)
                       event.preventDefault();
                       document.body.style.userSelect = 'none';
                       document.body.style.webkitUserSelect = 'none';
@@ -518,10 +1177,11 @@
                       target.clickOffsetY_Px = event.clientY - rect.top;
 
                       // Guarda a posição de segurança ANTES do início do movimento
-                      target.lastValidX_Mm = parseFloat(target.getAttribute('data-orig-x')) || 0;
-                      target.lastValidY_Mm = parseFloat(target.getAttribute('data-orig-y')) || 0;
+                      target.lastValidX_Mm = parseFloat(target.getAttribute('data-origX')) || 0;
+                      target.lastValidY_Mm = parseFloat(target.getAttribute('data-origY')) || 0;
                     },
                     move(event){
+                      if(DBUG) console.log(`interact('.interact-peca').draggable.listeners MOVE:`)
                       const target = event.target;
                       const idxChapa = parseInt(target.getAttribute('data-ordmapa'));
                       const escala = idxChapa ? (_obScales[idxChapa-1] || 0.2) : 1;
@@ -549,13 +1209,13 @@
                         let exibirXMm = xMm;
                         let exibirYMm = yMm;
 
+                        // TODO: currentid tem que ser 'mapapeca' e não codetiqueta
                         const currentId = target.getAttribute('data-codetiqueta');
 
-                        //let rot = target.getAttribute('data-rot')
-                        const wMm = parseFloat(target.getAttribute(`data-orig-w`)) || 0;
-                        const hMm = parseFloat(target.getAttribute(`data-orig-h`)) || 0;
+                        const wMm = parseFloat(target.getAttribute(`data-origW`)) || 0;
+                        const hMm = parseFloat(target.getAttribute(`data-origH`)) || 0;
 
-                        const sensibilidadeMm = 5 / zoomDoCorte / escala;
+                        const sensibilidadeMm = 3 / zoomDoCorte / escala;
 
                         let xGrudadoEmVizinho = false;
                         let yGrudadoEmVizinho = false;
@@ -563,11 +1223,10 @@
                         const outrasPecas = chapaElement.querySelectorAll('.interact-peca');
                         outrasPecas.forEach(peca => {
                           if(peca.getAttribute('data-codetiqueta') === currentId) return;
-                          //rot = peca.getAttribute('data-rot')
-                          const vX = parseFloat(peca.getAttribute('data-orig-x')) || 0;
-                          const vY = parseFloat(peca.getAttribute('data-orig-y')) || 0;
-                          const vW = parseFloat(peca.getAttribute(`data-orig-w`)) || 0;
-                          const vH = parseFloat(peca.getAttribute(`data-orig-h`)) || 0;
+                          const vX = parseFloat(peca.getAttribute('data-origX')) || 0;
+                          const vY = parseFloat(peca.getAttribute('data-origY')) || 0;
+                          const vW = parseFloat(peca.getAttribute(`data-origW`)) || 0;
+                          const vH = parseFloat(peca.getAttribute(`data-origH`)) || 0;
 
                           if(yMm + hMm > vY && yMm < vY + vH){
                             if( !xGrudadoEmVizinho && Math.abs(xMm - (vX + vW)) < sensibilidadeMm){
@@ -624,8 +1283,8 @@
                           }
                         }
 
-                        target.setAttribute('data-orig-x', exibirXMm);
-                        target.setAttribute('data-orig-y', exibirYMm);
+                        target.setAttribute('data-origX', exibirXMm);
+                        target.setAttribute('data-origY', exibirYMm);
 
                         target.style.left = `${exibirXMm * escala}px`;
                         target.style.top = `${exibirYMm * escala}px`;
@@ -638,13 +1297,16 @@
                       }
                     },
                     end(event){
+                      if(DBUG) console.log(`[>>>] interact('.interact-peca').draggable.listeners END:`)
                       document.body.style.userSelect = 'auto';
                       document.body.style.webkitUserSelect = 'auto';
 
                       // Executa a validação de segurança aqui caso a peça tenha sido solta fora de um dropzone ativo
                       if(event.target.lastValidX_Mm !== undefined){
+                        if(DBUG) console.log(`interact('.interact-peca').draggable.listeners call validateCollision:`)
                         self.validateCollision(event.target);
                       }
+                      if(DBUG) console.log(`[<<<] interact('.interact-peca').draggable.listeners END:`)
                     }
                   }
                 })
@@ -655,6 +1317,7 @@
                   },
                   listeners: {
                     move(event){
+                      if(DBUG) console.log(`[>>>] interact('.interact-peca').resizable.listeners MOVE:`)
                       const target = event.target;
                       const idxChapa = parseInt(target.getAttribute('data-ordmapa'));
                       if( !idxChapa) return;
@@ -663,11 +1326,14 @@
                       let hReal = event.rect.height / escala;
                       target.style.width = `${event.rect.width}px`;
                       target.style.height = `${event.rect.height}px`;
-                      target.setAttribute('data-orig-w', Math.round(wReal));
-                      target.setAttribute('data-orig-h', Math.round(hReal));
+                      target.setAttribute('data-origW', Math.round(wReal));
+                      target.setAttribute('data-origH', Math.round(hReal));
+                      if(DBUG) console.log(`[<<<] interact('.interact-peca').resizable.listeners MOVE:`)
                     },
                     end(event){
+                      if(DBUG) console.log(`[>>>] interact('.interact-peca').resizable.listeners END:`)
                       self.verificarDestinoDrop(event.target);
+                      if(DBUG) console.log(`[<<<] interact('.interact-peca').resizable.listeners END:`)
                     }
                   }
                 });
@@ -677,38 +1343,93 @@
                 .dropzone({
                   accept: '.interact-peca',
                   ondrop(event){
-                    console.log(`interact(.plate).dropzone({..., ondrop(event)):`, event)
+                    if(DBUG) console.log(`[>>>] interactJS. .dropzone ondrop()`)
                     const peca = event.relatedTarget;
+                    let srcCHP = peca.dataset.ordmapa, trgCHP = 0,
+                      srcORD   = peca.dataset.ordpeca, trgORD = 0,
+                      flx2New  = false,
+                      flxIsDZ  = !!peca.dataset.jsonSRC, rect = null;
+
+                    if (flxIsDZ) rect = JSON.parse(peca.dataset.jsonSRC)
+                    else rect     = _dataMaps.getRect(peca.dataset.ordmapa, peca.dataset.ordpeca);
+
+                    if(DBUG) console.log(`interactJS. .dropzone ondrop() oldvalue em ordmapa: ${srcCHP} e em ordpeca: ${srcORD}, rect:`, rect)
+
                     const chapa = event.target;
-                    console.log(`oldvalue em peca.getAttribute('data-ordmapa'):`, peca.getAttribute('data-ordmapa'))
-                    peca.setAttribute('data-ordmapa', chapa.getAttribute('data-ordmapa'));
-                    let newCHP = chapa.getAttribute('data-ordmapa');
-                    let newORD = peca.dataset.ordpeca;
 
                     if (chapa.classList.contains('plate')) {
-                      console.log(`adicionar a peça na chapa ${newCHP}, com o valor em ordPECA = ${newORD}===> conferindo peca.dataset.ordmapa: ${peca.dataset.ordmapa}`)
-                      peca.setAttribute('data-ordmapa', newCHP)
-                      if ( peca.dataset.ordmapa !== newCHP ){
-                        newORD = chapa.childNodes.length+1
-                        peca.setAttribute('data-ordpeca', newORD)
+                      trgCHP = chapa.dataset.ordmapa;
+                      if ( srcCHP !== trgCHP ){
+                        trgORD = chapa.childNodes.length+1
+                        if(DBUG) console.log(`interactJS. .dropzone ondrop() adicionar a peça na chapa ${trgCHP}, com o valor em ordPECA = ${trgORD}`)
+                        flx2New = true;
+                        peca.setAttribute('data-ordmapa', trgCHP)
+                        peca.setAttribute('data-ordpeca', trgORD)
+                        peca.setAttribute('data-mapapeca', `${trgCHP}-${trgORD}`)
+                        if(DBUG) console.log(`NEWVALUE em ordmapa: ${trgCHP} e em ordpeca: ${trgORD}...\n verificar jsonSRC: [${peca.dataset.jsonSRC??'-> NULL'}]`)
                       }
-                      peca.setAttribute('data-mapapeca', `${newCHP}-${newORD}`)
-                      console.log(`NEWVALUE em peca.getAttribute('data-ordmapa'):`, peca.getAttribute('data-ordmapa'))
+                      else console.log(`interactJS. .dropzone ondrop() alterar somente posição da peça no destino`)
                     }
-                    else {
-                      console.log(`adicionar a peça na dropzpne ${newCHP}, com o valor em ordPECA = ${newORD}`)
+                    else                                   {
+                      if(DBUG) console.log(`interactJS. .dropzone ondrop() adicionar a peça na dropzpne ${trgCHP}, com o valor em ordPECA = ${trgORD}`)
+                      flx2New = true;
+                      if (!flxIsDZ) peca.setAttribute('data-jsonSRC', JSON.stringify(rect))
                     }
+
                     // TODO: ainda tem que ...
                     // remover o rect em _dataMaps.mapas[mapaANTIGO] e
                     // adicionar no [mapaNOVO]
-                    chapa.appendChild(peca);
+                    if (flx2New) {
+                      chapa.appendChild(peca);
+                      if (!flxIsDZ) _dataMaps.addRect(rect)
+                    }
 
+                    if(DBUG) console.log(`interactJS. .dropzone ondrop() peca:`, peca)
                     // Força a validação matemática de colisão no exato momento do Drop
                     self.validateCollision(peca);
+                    if(DBUG) console.log(`[<<<] interactJS. .dropzone ondrop()`)
                   }
                 });
             },
+            listItensFromMapas    : async function(){
+              // 1. Criamos um mapa para agrupar e somar tudo por codIOTM
+              const mapaAgrupado = new Map();
+              for(const item of _dataMaps.mapas){
+                for(const rect of item.rects){
+                  const chave = rect.codIOTM;
+                  if(!mapaAgrupado.has(chave)){
+                    // Se não existe, criamos o registro inicial
+                    mapaAgrupado.set(chave, {
+                      rects: {
+                        iORD: rect.iORD,
+                        codIOTM: rect.codIOTM,
+                        width: rect.width,
+                        height: rect.height,
+                        dsc: rect.data.dsc,
+                        codPROD: rect.data.codPRD,
+                        mat: rect.data.mat,
+                        qtd: item.Qtd
+                      }
+                    });
+                  }
+                  else                        {
+                    // Se já existe, somamos a quantidade atual com a do novo item
+                    const existente = mapaAgrupado.get(chave);
+                    existente.rects.qtd += item.Qtd;
+                  }
+                }
+              }
+              // 2. Convertemos o mapa de volta para o formato de array com o index sequencial
+              return Array.from(mapaAgrupado.values()).map((item) => ({...item.rects}));
+              /**
+               * aqui o item repete de acordo com o valor de item.Qtd
+               * const listaTemporariaComQtd = dados.flatMap(item =>
+               *   Array.from({ length: item.Qtd }, () => item.rects).flat()
+               * );
+               */
+            },
             makeDivPeca         : function(rect){
+              if(DBUG) console.log(`[>>>] makeDivPeca rect:`, rect)
               const div = document.createElement('div');
               if (!rect.data) rect.data = {}
               rect.data.CodEtiqueta = rect.CodEtiqueta;
@@ -721,18 +1442,23 @@
               div.style.cursor = 'move';
 
               div.setAttribute('data-ordpeca', rect.ordPECA);
-              div.setAttribute('data-ordmapa', rect.ordMAPA);// + (actionCod===2?1:0));
+              div.setAttribute('data-ordmapa', rect.ordMAPA);
               div.setAttribute('data-mapapeca', `${rect.ordMAPA}-${rect.ordPECA}`);
               div.setAttribute('data-codetiqueta', rect.CodEtiqueta);
               div.setAttribute('data-nome', rect.dsc || `CodBarra ${rect.CodEtiqueta}`);
-              div.setAttribute('data-orig-w', rect.rot ? rect.height : rect.width);
-              div.setAttribute('data-orig-h', rect.rot ? rect.width : rect.height);
-              div.setAttribute('data-orig-x', rect.x);
-              div.setAttribute('data-orig-y', rect.y);
-              div.setAttribute('data-rot', rect.rot);
+              div.setAttribute('data-origW', rect.width);
+              div.setAttribute('data-origH', rect.height);
+              div.setAttribute('data-origX', rect.x);
+              div.setAttribute('data-origY', rect.y);
+              // div.setAttribute('data-rot', rect.rot);
+              div.setAttribute('data-status', rect.status);
 
+              if(DBUG) console.log(`[>>>] makeDivPeca call setInnerHtml`)
               _fnc.mapaCorte.setInnerHtml(div, rect);
+              if(DBUG) console.log(`[<<<] makeDivPeca call setInnerHtml`)
+              if(DBUG) console.log(`[>>>] makeDivPeca call SetCoords`)
               _fnc.mapaCorte.setCoords(div, rect);
+              if(DBUG) console.log(`[<<<] makeDivPeca call SetCoords`)
 
               /**
                * adicionar eventos segundo critérios de manipulação da montagem*/
@@ -744,134 +1470,12 @@
                   await _pop.contextMenu(e, div);
                 });
               }
+              if(DBUG) console.log(`[<<<] makeDivPeca rect:`, rect)
               return div;
             },
-            producao            : {
-              qTotal         : 0,
-              qDone_         : 0,
-              qPend_         : 0,
-              qFault         : 0,
-              lstPROD        : [],
-              add            : async function(item){
-                // console.log(`producao; Adicionando item:`, item)
-                if( !item.status ) item.status = 2
-                const qITN = _fnc.mapaCorte.producao.lstPROD.filter(li => li.CodEtiqueta === item.CodEtiqueta).length;
-                if(qITN === 0){
-                  _fnc.mapaCorte.producao.lstPROD.push({
-                    CodEtiqueta: item.CodEtiqueta,
-                    serial     : item.serial,
-                    status     : item.status ?? 2,
-                    hrBaixa    : item.hrBaixa,
-                    ordMAPA    : item.ordMAPA,
-                    ordPECA    : item.ordPECA
-                  })
-                  // quantidade total de peças na chapa, informado na carga do mapa
-                  //_fnc.mapaCorte.producao.qTotal ++;
-                  _fnc.mapaCorte.producao.qPend_ += (((item.status ?? 0) === 1) ? 1 : 0);
-                  _fnc.mapaCorte.producao.qDone_ += (((item.status ?? 0) === 2) ? 1 : 0);
-                  _fnc.mapaCorte.producao.qFault += (((item.status ?? 0) === 3) ? 1 : 0);
-                  await this.fillLogProducao()
-                }
-                else         {
-                  /** TODO: verificar */
-                  // o tem já está na lista... o que fazer?
-                  // será que dá pra confiar em algo do tipo:
-                  //  duplicidade de leitura ==> cancelar a leitura??
-                }
-
-                if((idMONT > 0) && (_fnc.mapaCorte.producao.qTotal === _fnc.mapaCorte.producao.lstPROD.length)){
-                  /*
-                  let config = {
-                    method        : 'GET', // 'STR' => 'POST','GET','PUT','DEL';
-                    url           : '', // 'STR' => url para execução;
-                    start_question: '', // 'STR' => questionamento inicial;
-                    button_text_OK: '', // 'STR' => texto do botão Ok;
-                    button_text_KO: '', // 'STR' => texto do botão Cancel;
-                    dialogicon    : '', // 'STR' => 'question','warning','danger','','' todo:verificar os demais;
-                    dialogwidth   : '', // 'num' => largura do dialog: Padrão 800px;
-                    dialogtitle   : '', // 'STR' => Título para o dialog inicial: Padrão: 'Confirma a execução?';
-                    action_TitleOK: '', // 'STR' => título para a mensagem de retorno OK da confirmação: Padrão: 'A ação foi executada!';
-                    action_Text_OK: '', // 'STR' => mensagem de texto para retorno OK da confirmação;
-                    action_TitleKO: '', // 'STR' => título para a mensagem de retorno KO da confirmação: Padrão: 'Erro interno!';
-                    action_Text_KO: '', // 'STR' => mensagem de texto para retorno KO da confirmação: Padrão: 'Não foi possível executar a solicitação!<br>>Informe o desenvolvedor.';
-                    action_TitleER: '', // 'STR' => título para a mensagem de retorno ERRO da confirmação: Padrão: appKEY;
-                    action_Text_ER: '', // 'STR' => mensagem de texto para retorno ERRO da confirmação: Padrão: 'Mensagem de erro não definida. Informe ao desenvolvedor.<br>Log gravado.';
-                    action_TitleNO: '', // 'STR' => título para a mensagem de retorno na negação: Padrão: 'Procedimento cancelado!';
-                    action_Text_NO: '', // 'STR' => mensagem de texto para retorno na negação: Padrão: 'As informações permanecem como estavam!';
-                    message_on_end: '', // boolean => exibir mensagem ao finalizar a execução: Padrão: TRUE;
-                  };
-                  _l.swall.swallQuestionExecute(config, arrData,timer)
-                  */
-                  _l.swall.addSwallDialog(
-                      /* title,    */ ' ',
-                      /* body,     */ `<div class="card bg-success">
-                         <div class="card-header">
-                         <strong><h2>Encerramento de produção...</h2></strong>
-                         </div>
-                         <div class="card-body"><h2>
-                           A produção desta chapa está finalizada.<br>
-                           Passe o scanner em outro código para iniciar uma nova chapa!!</h2>
-                         </div>
-                         </div>`,
-                      /* footer,   */ ``,
-                      /* icon,     */ null,
-                      /* width,    */ 900,
-                      /* position  */ 'center',
-                      /* timer     */ 5000)
-                  socket.emit(`montagemFinalizada`, {idMONT})
-                  await _fnc.initPage()
-                }
-                return true;
-              },
-              fillLogProducao    : async function(){
-                if (actionCod === 3) {
-                  this.lstPROD.sort((a, b) => (a.CodEtiqueta) - (b.CodEtiqueta))
-                  _elements.$log = $('#log_producao');
-                  if(_elements.$log[0]){
-                    _elements.$log.empty()
-                    for (let itn of this.lstPROD) {
-                      _elements.$log.append(await this.makeDivItemProd(itn));
-                    }
-                  }
-                  else       {
-                    console.log(`log_producao não localizado!!!`)
-                  }
-                }
-                else                 {
-                  console.log(`fillLogProducao ${actionCod}..., this.lstPROD.length: ${this.lstPROD.length}`)
-                }
-              },
-              makeDivItemProd: async function(item){
-                console.log(`producao.makeDivItemProd ... item:`, item)
-                if (!item.hrBaixa && item.data.hrBaixa)
-                  item.hrBaixa = item.data.hrBaixa??prdHumanStatus[actionCod===-3?1:0]
-                if (item.status === 0) item.hrBaixa = prdHumanStatus[actionCod===-3?1:0]
-                let divItnProd = $(`<div/>`, {id: `lnItn_${Number(item.CodEtiqueta)}`, style: 'padding: 2px;', class: `producao-badge`});
-                $(divItnProd).addClass(`status-${producaoStatus[item.status]??'done'}`)
-                /** formatar para HH:MM:SS quando for telaCorte e deixar completo quando for acompanhamento */
-                divItnProd.append(`[${item.hrBaixa}] ${item.CodEtiqueta}`);
-                return divItnProd;
-              },
-              makeItemLine   : function(rect){
-                return `<tr id="itn_${rect.CodEtiqueta}" ${((rect.status ?? 1) > 1) ? ' class="status-' +
-                                                                                      producaoStatus[rect.status]??'done' + '"'
-                                                                                    : ''}
-                  style="background-color: ${rect.ordPECA % 2 === 0 ? '#aaa' : '#bbb'}">
-                <td>${rect.ordPECA}</td>
-                <td>${rect.iORD}</td>
-                <td>${rect.width}</td>
-                <td>${rect.height}</td>
-                <td>${(Math.abs(actionCod) === 3 ? rect.name : rect.data.dsc).trim()}</td>
-                <td id="stt_${rect.CodEtiqueta}">${prdHumanStatus[rect.status ?? 0]}</td>
-                ${Math.abs(actionCod) === 3 ? '<td>' + (rect.ordMAPA).toString().padStart(3, '0') + '.' +
-                                              rect.CodEtiqueta.toString().padStart(6, '0') + '.' +
-                                              (rect.ordPECA).toString().padStart(2, '0') + '</td>' : ''}
-              </tr>`;
-              },
-            },
-            refreshMap          : async function(index, data){
-              console.log(`CONFERIR USO DA FUNÇÃO refreshMap()...`)
-              const mapa = data.mapas.find(m => m.index === index);
+            refreshMap          : async function(index){
+              if(DBUG) console.log(`[>>>] refreshMap`)
+              const mapa = _dataMaps.mapas.find(m => m.index === index);
               if( !mapa) return;
               const plate = document.querySelector(`.plate[data-ordmapa="${index}"]`);
               if( !plate) return;
@@ -883,200 +1487,66 @@
                 const iOrd = div.getAttribute('data-ordpeca');
                 const rect = mapa.rects[iOrd];
                 // Se foi arrastada manualmente, preserva a nova coordenada milimétrica alterada
-                rect.x = parseFloat(div.getAttribute('data-orig-x')) || rect.x;
-                rect.y = parseFloat(div.getAttribute('data-orig-y')) || rect.y;
+                rect.x = parseFloat(div.getAttribute('data-origX')) || rect.x;
+                rect.y = parseFloat(div.getAttribute('data-origY')) || rect.y;
+                if(DBUG) console.log(`[>>>] refreshMap call setCoords`)
                 this.setCoords(div, rect);
+                if(DBUG) console.log(`[<<<] refreshMap call setCoords`)
               });
+              if(DBUG) console.log(`[<<<] refreshMap`)
             },
             /** ao mover uma peça no mapa dispara esta função... */
-            saveItemPoints      : function(ordMAPA, ordPECA, x, y, w, h, status){
+            saveItemPoints      : async function(ordMAPA, ordPECA, x, y, w, h, status){
+              if(DBUG) console.log(`[>>>] saveItemPoints`)
               if(actionCod === 3) return;
               const el = document.querySelector(`.interact-peca[data-mapapeca="${ordMAPA}-${ordPECA}"]`);
-              // salvar no DOM, o salvamento na base de dados deve busca no DOM para salvar o mapa completo.
-              console.log(`Alterar: plateIdx: ${ordMAPA}, iOrd: ${ordPECA}, newX: ${x}, newY: ${y}, newW: ${w}, newH: ${h}, newStatus: ${status} `)
-              console.log(`Antes: `, _dataMaps.getRect(ordMAPA,ordPECA))
-              if (!_dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].status) _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].status = 0
-              _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].status = statusProducao[status??'plan'];
-              _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].x = x;
-              _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].y = y;
-              _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].width = w;
-              _dataMaps.mapas[ordMAPA-1].rects[ordPECA-1].height = h;
-              console.log(`Depois: plateIdx: ${ordMAPA-1}, iOrd: ${ordPECA-1}:`, _dataMaps.getRect(ordMAPA,ordPECA))
-              _fnc.mapaCorte.updItemView(el, _dataMaps.getRect(ordMAPA,ordPECA))
-            },
-            /**
-             * para executar esta função preciso de:
-             * codMAT   : localizar o codMAT associado ao cod_produto;                                                        ==> OK
-             *             ==> caso não seja encontrado, deve-se inserir um registro com os dados em _dataMaps.info           ==> OK
-             * codMatWH : Localizar o codMatWH referente à medida de cada chapa utilizada                                     ==> OK
-             *             ==> caso não seja encontrado, deve-se inserir um registro com os dados em _dataMaps.mapas[N].Chapa ==> OK
-             * *********** VERIFICAR ELIMINAÇÃO DE codMT E UTILIZAR O COD_PRODUTO
-             */
-            save2db             : async function(){
-              let flagERR = 0, codMat = null, codMatWH = null, oW = 0, oH = 0, otmz = {
-                dsc_prj      : `Descrição do projeto ${_dataMaps.info.idPROJ}`,
-                per_aprov    : _dataMaps.info.aprov,
-                DT_INI_CALC  : `${new Date().toISOString().split('T')[0]}`,
-                HR_INI_CALC  : `${(new Date().toISOString().split('T')[1]).split('.')[0]}`,
-                TEMPO_CALC   : 0,
-                STATUS       : null,
-                PCS_SEL      : _dataMaps.info.itnTOT,
-                PCS_POS      : _dataMaps.info.itnTOT,
-                PEDIDOS      : _dataMaps.info.idPROJ,
-                BOR_PC_L     : 0,
-                BOR_PC_H     : 0,
-                PermitirRepNP: 0,
-                ArqPRJ_CC    : null
+
+              if (!!status) h = el.dataset.status ?? (el.dataset.data.status ?? 0);
+
+              // salvar no DOM. O salvamento na base de dados deve buscar no DOM para salvar o mapa completo.
+              if(DBUG) console.log(`Alterar: plateIdx: ${ordMAPA}, iOrd: ${ordPECA}, newX: ${x}, newY: ${y}, newW: ${w}, newH: ${h}, newStatus: ${status} `)
+              let rect, flxIsDZ = (!!el.dataset.jsonSRC);
+              if (flxIsDZ) {
+                rect = el.dataset.jsonSRC;
+                if (rect) rect = JSON.parse(rect)
+                if(DBUG) console.log(`rect, origem el.dataset.jsonSRC:`, rect)
               }
-              await fetch('/otimiza', {
-                method : 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body   : JSON.stringify(otmz)
-              })
-                .then(res => res.json())
-                .then(async data => {
-                  let itnPed = {}, {codOTMZ, codPED} = data;
-                  await fetch(`/api/mat`, {
-                    method : 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body   : JSON.stringify({matDSC: `${_dataMaps.info.mat[0]}`})
-                  })
-                    .then(res => res.json())
-                    .then(async data => {
-                      if(( !data.success ?? false)){
-                        // material não localizado, adicionar um novo registro em tb_mat
-                        let itnMAT = {
-                          dsc_mat    : `${_dataMaps.info.mat[0]}`,
-                          cod_produto: _dataMaps.mapas[0].rects[0].data.codPRD
-                        }
-                        await fetch('/api/mat', {
-                          method : 'POST',
-                          headers: {'Content-Type': 'application/json'},
-                          body   : JSON.stringify(itnMAT)
-                        })
-                          .then(res => res.json())
-                          .then(data => {
-                            codMat = data.insertId
-                          })
-                      }
-                      else{
-                        codMat = data.codMat
-                      }
-                    })
-                    .catch(err => {
-                      console.log(`erro na recuperação do material:`, err)
-                    })
-
-                  // lançar os itens do pedido vindos da elaboração do projeto de otimização
-                  for(let itn of _fnc._otimiza.lstItnIN){
-                    let binaryPRC = 8193;
-
-                    itnPed = {
-                      cod_ped    : codPED,
-                      st_item    : 1,
-                      cod_itemCC : itn.iORD,
-                      qtd_item   : itn.data.qtd,
-                      w_item     : itn.width,
-                      h_item     : itn.height,
-                      dsc_item   : itn.data.dsc,
-                      n_ap       : 0,
-                      cod_mat    : itn.data.codPRD,
-                      n_pos      : 0,
-                      binary_proc: binaryPRC
-                    }
-                    console.log(`fl:${fl} itnPed adicionar item ao pedido: `, itnPed)
-
-                    fetch('/api/prj_itn', {
-                      method : 'POST',
-                      headers: {'Content-Type': 'application/json'},
-                      body   : JSON.stringify(itnPed)
-                    })
-                      .then(res => res.json())
-                      .then((data) => {
-                        console.log(`itnPed inserido no pedido ${codPED}, ${data.insertId}`)
-                      })
-                  }
-
-                  return;
-                  for(const mapa of _dataMaps.mapas){
-                    if(( !codMatWH) || (oW !== mapa.maxWidth) || (oH !== mapa.maxHeight)){
-                      let rsMatWH = await
-                        /** alterar esta chamada para usar um POST com dados, eliminando os parametros na url */
-                        fetch(`/api/matwh/${codMat}/${mapa.maxWidth}/${mapa.maxHeight}`, {method: 'GET'})
-                        .then(res => {return res.json()})
-                      if( !(rsMatWH[0] ?? null)){
-                        console.log(`ADICIONAR MEDIDA: ${codMat}/${mapa.maxWidth}/${mapa.maxHeight}`)
-                        // medida não localizada, incluir registo
-                        rsMatWH =
-                          await fetch(`/api/matwh/${codMat}/${mapa.maxWidth}/${mapa.maxHeight}`, {method: 'PUT'})
-                            .then(res => {return res.json()})
-                        console.log(`rsMatWH inclusão matWH ${codMat}/${mapa.maxWidth}/${mapa.maxHeight}\n`, rsMatWH)
-
-                        codMatWH = rsMatWH.insertId;
-                      }
-                      else{
-                        console.log(`rsMatWH leitura matWH::`, rsMatWH)
-                        codMatWH = rsMatWH[0].codMatWH;
-                      }
-
-                      toastr.success(`codMatWH identificado [ codMat:${codMatWH} ]!`);
-                    }
-
-                    let mont = {
-                      cod_otmz  : codOTMZ,
-                      cod_mat_WH: codMatWH,
-                      num_mont  : parseInt(mapa.sIdx),
-                      qtd_mont  : mapa.Qtd,
-                      per_aprov : (mapa.p_aprov * 100),
-                      new_nMont : parseInt(mapa.sIdx)
-                    }
-
-                    console.log(`mont para salvar:`, mont)
-                    await fetch('/api/mont', {
-                      method : 'POST',
-                      headers: {'Content-Type': 'application/json'},
-                      body   : JSON.stringify(mont)
-                    })
-                      .then(res => res.json())
-                      .then(async(data) => {
-                        console.log(`data mont adicionado: `, data)
-                        if(data.success){
-                          let codMONT = data.cod_mont;
-                          // // inserir os itens da montagem...
-                          // mapa.rects.forEach( (pc, idx) =>{
-                          //   let item = {
-                          //     cod_mont : codMONT,
-                          //     TipItem  : 1,
-                          //     x        : pc.x,
-                          //     y        : pc.y,
-                          //     l        : pc.width,
-                          //     h        : pc.height,
-                          //     Idt_rotacionado: (pc.rot?1:0),
-                          //     num_ordem : (idx + 1),
-                          //     cod_peditn
-                          //     cod_pcpitn
-                          //   }
-                          // } )
-                        }
-                        else{
-                          console.log(`=== >>> ERROR:`, data)
-                          flagERR = true;
-                        }
-                      });
-                    if(flagERR) break;
-                  }
-
-                });
+              else         {
+                rect = JSON.parse(JSON.stringify(_dataMaps.getRect(ordMAPA,ordPECA)))
+                if(DBUG) console.log(`rect, origem _dataMaps.getRect(${ordMAPA},${ordPECA}):`, rect)
+              }
+              if(DBUG) console.log(`saveItemPoints Antes flxIsDZ: ${flxIsDZ}, rect{ordMAPA:${ordMAPA}, ordPECA:${ordPECA},...}, rect.status: ${rect.status}`)
+              if (!(rect.status??null)) rect.status = rect.data.status ?? statusProducao[status??'plan']
+              rect.x = x;
+              rect.y = y;
+              if (!!w) rect.width = w;
+              if (!!h) rect.height = h;
+              if(DBUG) console.log(`saveItemPoints Depois, rect.status: ${rect.status}`)
+              if (!flxIsDZ){
+                await _dataMaps.updRect(rect)
+                await _fnc.mapaCorte.updItemView(el, rect)
+              }
+              else         {
+                if(DBUG) console.log(`saveItemPoints ... flxIsDZ: ${flxIsDZ}`)
+              }
+              if(DBUG) console.log(`[>>>] saveItemPoints call setCoords`)
+              await _fnc.mapaCorte.setCoords(el, rect);
+              if(DBUG) console.log(`[<<<] saveItemPoints call setCoords`)
+              if(DBUG) console.log(`[<<<] saveItemPoints`)
             },
             /** Garante o posicionamento do item no mapa de corte */
             setCoords           : async function(elDiv, rect){
+              if(DBUG) console.log(`[>>>] setCoords\n     elDiv:`, elDiv,'\n     rect:', rect)
               let currScale = _obScales[rect.ordMAPA] || 0.2;
+              if (!elDiv) elDiv = document.querySelector(`.interact-peca[data-mapapeca="${rect.ordMAPA}-${rect.ordPECA}"]`);
               elDiv.style.left = `${rect.x * currScale}px`;
               elDiv.style.top = `${rect.y * currScale}px`;
               elDiv.style.width = `${(!rect.rot ? rect.width : rect.height) * currScale}px`;
               elDiv.style.height = `${(!rect.rot ? rect.height : rect.width) * currScale}px`;
+              if(DBUG) console.log(`[<<<] setCoords`)
             },
             setInnerHtml        : async function(elDiv, rect){
+              if(DBUG) console.log(`[>>>] setInnerHtml `)
               let strHtml = `
       <div>
         <strong>${rect.rot ? rect.height : rect.width} x ${rect.rot ? rect.width : rect.height}</strong><br>
@@ -1091,8 +1561,10 @@
       <div class="rect-meta">${rect.data.dsc}</div>
     `
               if(elDiv[0] ?? null) $(elDiv)[0].innerHTML = strHtml; else elDiv.innerHTML = strHtml;
+              if(DBUG) console.log(`[<<<] setInnerHtml`)
             },
             showScannerStatus   : function(idScanner, opStatus = 'Ativo'){
+              if(DBUG) console.log(`[>>>] showScannerStatus(idScanner:${idScanner}, opStatus:${opStatus})`)
               _fnc.clearClassByPrefix('bg-', document.querySelector('#divInfo'))
               $(document.querySelector('#divInfo')).addClass(`bg-${opStatus === "Ativo" ? 'success' : 'warning'}`)
 
@@ -1107,17 +1579,19 @@
 
               $(document.querySelector('#idScanner')).empty().append(idScanner)
               $(document.querySelector('#op-status')).empty().append(opStatus)
+              if(DBUG) console.log(`[<<<] showScannerStatus`)
             },
             show                : async function(actionCod, idPROJ, idMONT, iORDER, idPROD){
+              // if(DBUG) console.log(`[>>>] show(actionCod:${actionCod}, idPROJ:${idPROJ}, idMONT:${idMONT}, iORDER:${iORDER}, idPROD:${idPROD})`)
 
-              _fnc.mapaCorte.producao.lstPROD = [];
-              _dataMaps = { getRect: function(ordMAPA, ordPECA){ return _dataMaps.mapas[ordMAPA-1]?.rects[ordPECA-1]??null; }}
+              _fnc._producao.lst = [];
               _dataMaps = Object.assign( _dataMaps, await this.getData(actionCod, idPROJ, idMONT, iORDER, idPROD));
-              console.log(`mapaCorte.show() . _dataMaps:`, _dataMaps)
+              if(DBUG) console.log(`mapaCorte.show() _dataMaps:`, _dataMaps)
 
               if(_dataMaps){
 
-                let strTmp = `
+                if(_dataMaps.mapas ?? null){
+                  let strTmp = `
     <div class="col-md-3 no-print" style="position: sticky; top: 20px; height: calc(100vh - 180px); display: flex; flex-direction: column;">
       <div class="card card-warning card-outline flex-fill d-flex flex-column m-0" style="height: 100%;">
         <div class="card-header p-2">
@@ -1131,30 +1605,23 @@
       </div>
     </div>
   `;
-                // Cria a estrutura de colunas dinamicamente dentro do container único
-                _ctnrMapas.innerHTML = `
-    <div class="row" style="position: relative; min-height: calc(100vh - 150px);">
+                  // Cria a estrutura de colunas dinamicamente dentro do container único
+                  _ctnrMapas.innerHTML = `<div class="row" style="position: relative; min-height: calc(100vh - 150px);">
       <div class="col-md-${actionCod === 2 ? 9 : 12}" id="mapas-render-target" style="padding-right: 15px;">
         <span style="font-size:10px">message: ${_dataMaps.message ?? 'Aguarde!!!'}</span><br>
         <span style="font-size:10px">Montando objetos...</span>
       </div>
       ${actionCod === 2 ? strTmp : ''}
     </div>`;
-                const mapasTarget = document.getElementById('mapas-render-target');
+                  const mapasTarget = document.getElementById('mapas-render-target');
 
-                if(_dataMaps.mapas ?? null){
                   // Limpa o texto de carregamento antes de injetar os mapas
-                  mapasTarget.innerHTML = '';
-
+                  mapasTarget.innerHTML = `<div id="mapa-hdrPrnt" class="header-print" style="padding: 10px"></div>`
                   //console.log(`\n_dataMaps: `, _dataMaps)
-                  _dataMaps.mapas.forEach(mapa => {
+                  for (const mapa of _dataMaps.mapas){
                     mapa.sIdx = `${(mapa.numMONT)}${Math.abs(actionCod) === 3 ? ' [' + mapa.numMONT + '/' +
                                                                                 _dataMaps.mapas.length + ']' : ''}`
-                    // console.log(`\nmapa: `, mapa)
                     if( !_obScales[mapa.index]) _obScales[mapa.index] = 0.2;
-
-                    const totalItems = mapa.rects.length;
-                    const completedItems = mapa.rects.filter(r => r.status === statusProducao['done']).length;
 
                     const wrapper = document.createElement('div');
                     wrapper.setAttribute('id', `mapa-${mapa.numMONT}`)
@@ -1164,9 +1631,8 @@
                     header.className = 'plate-header card-header d-flex justify-content-between align-items-center';
 
                     const title = document.createElement('div');
+                    title.setAttribute('id', `mapa-${mapa.numMONT}-title`)
                     title.className = 'plate-info card-title font-weight-bold';
-                    title.innerHTML = `Montagem: ${mapa.ordMAPA ?? mapa.index + 1} / Qtd: ${mapa.Qtd} ==> ${mapa.Chapa}mm
-          <span class="badge badge-info ml-2 no-print" id="counter-plate-${mapa.index}">Pronto: ${completedItems}/${totalItems}</span>`;
                     header.appendChild(title);
 
                     const zoomControls = document.createElement('div');
@@ -1193,16 +1659,6 @@
                     scrollContainer.style.overflow = 'auto';
 
                     const plate = document.createElement('div');
-                    const plateItens = document.createElement('div');
-                    plateItens.className = 'plate-footer'
-                    const tableItens = document.createElement('table');
-                    tableItens.classList = 'tblStyle';
-
-                    let strTableItens = `<thead><tr style="background:#808080;height: 35px;border:2px">
-              <th>Ord.</th><th>Itn.Prj.</th><th>Larg.</th><th>Alt..</th><th>Descrição.</th>
-              <th>Status.</th>${Math.abs(actionCod) === 3 ? '<th>Código de Barras.</th>' : ""}
-              </tr></thead><tbody>`
-
                     plate.className = 'plate p-0';
                     plate.setAttribute('data-ordmapa', mapa.ordMAPA);
                     plate.style.width = `${mapa.maxWidth * _obScales[mapa.index]}px`;
@@ -1211,25 +1667,24 @@
                     plate.style.background = '#e9ecef';
                     plate.style.border = '2px solid #6c757d';
 
+                    const plateItens = document.createElement('div');
+                    plateItens.setAttribute('id', `plateItens_${mapa.index}`)
+                    plateItens.className = 'plate-footer'
+
                     mapa.rects.forEach((rect) => {
 
+                      if(DBUG) console.log(`show chamada _fnc.mapaCorte.makeDivPeca`)
                       plate.appendChild(_fnc.mapaCorte.makeDivPeca(rect));
+                      if(DBUG) console.log(`show retorno _fnc.mapaCorte.makeDivPeca`)
 
-                      strTableItens += _fnc.mapaCorte.producao.makeItemLine(rect);
-                      if (actionCod===2){
-                        // localizar a div na lista de montagens e atualizar o status dela também
-                        let divMNT = $(`itnMnt${rect.CodEtiqueta}`)
-                      }
-
-                      _fnc.mapaCorte.producao.qTotal = mapa.rects.length
+                      _fnc._producao.qTotal = mapa.rects.length
 
                     });
 
                     scrollContainer.appendChild(plate);
-                    strTableItens += '</tbody></table>'
-                    tableItens.innerHTML = strTableItens
-
-                    plateItens.appendChild(tableItens)
+                    if(DBUG) console.log(`show chamada _dataMaps.getTblItens(${mapa.numMONT})`)
+                    plateItens.appendChild(await _dataMaps.getTblItens(mapa.numMONT))
+                    if(DBUG) console.log(`show retorno _dataMaps.getTblItens()`)
 
                     scrollContainer.appendChild(document.createElement('hr'));
                     scrollContainer.appendChild(plateItens);
@@ -1241,66 +1696,80 @@
                       objPageBreak.className = 'quebra-pagina'
                       mapasTarget.appendChild(objPageBreak);
                     }
-                  });
+
+                  }
 
                   // Inicializa a física do Interact.js nas novas DIVs geradas
-                  if(actionCod === 2) _fnc.mapaCorte.initInteractJS();
-                }
+                  if(actionCod === 2) {
+                    if(DBUG) console.log(`show chamada _fnc.mapaCorte.initInteractJS()`)
+                    _fnc.mapaCorte.initInteractJS();
+                    if(DBUG) console.log(`show retorno _fnc.mapaCorte.initInteractJS()`)
+                  }
 
-                for (let mapa of _dataMaps.mapas){
-                  for (let rect of mapa.rects){
-                    if((rect.status ?? 1) > 1){
-                      await this.changeStatus(rect.CodEtiqueta, rect.status)
-                      await this.producao.add({
-                        codigo     : rect.CodEtiqueta,
-                        CodEtiqueta: rect.CodEtiqueta,
-                        serial     : '',
-                        status     : rect.status,
-                        hrBaixa    : rect.data.hrBaixa,
-                        ordMAPA    : rect.ordMAPA,
-                        ordPECA    : rect.ordPECA,
-                      })
+                  for (let mapa of _dataMaps.mapas){
+                    for (let rect of mapa.rects){
+                      if((rect.status ?? 1) > 1){
+                        await this.changeStatus(rect.CodEtiqueta, rect.status, rect)
+                        await _fnc._producao.add({
+                          codigo     : rect.CodEtiqueta,
+                          CodEtiqueta: rect.CodEtiqueta,
+                          serial     : '',
+                          status     : rect.status,
+                          hrBaixa    : rect.data.hrBaixa,
+                          ordMAPA    : rect.ordMAPA,
+                          ordPECA    : rect.ordPECA,
+                        })
+                      }
                     }
                   }
+                  _fnc._mapa.updMapViewHdr();
                 }
 
               }
 
-              await _fnc.mapaCorte.atualizarTelaInfo()
+              await _fnc._mapa.atualizarTelaInfo()
 
+              if(DBUG) console.log(`[<<<] show DBUG:${DBUG}`)
             },
             updateView          : async function(item){
-              console.log(`updateView item:`,item)
-              await this
-                .producao.add(item)
+              if(DBUG) console.log(`[>>>] updateView item:`,item)
+              await _fnc
+                ._producao.add(item)
                 .then(async() => {
-                  await this.changeStatus(parseInt(item.CodEtiqueta), item.status ?? 2);
+                  if(DBUG) console.log(`updateView call changeStatus(CodEtiqueta:${item.CodEtiqueta}, status:${item.status ?? 2})`)
+                  await this.changeStatus(parseInt(item.CodEtiqueta), item.status ?? 2, item);
                 })
+              if(DBUG) console.log(`[<<<] updateView`)
             },
             updItemView         : async function(el, rect){
-              let currScale = _obScales[rect.ordMAPA] ?? 0.2;
+              if(DBUG) console.log(`[>>>] updItemView`)
+              let currScale = _obScales[rect.ordMAPA] ?? 0.2,
+                elem = document.querySelector(`[data-mapapeca="${rect.ordMAPA}-${rect.ordPECA}"]`);
+                  // document.getElementById(`itn_${rect.ordMAPA}-${rect.ordPECA}`);
               $(el)[0].style = `
                 left:${rect.x * currScale}px;
                 top:${rect.y * currScale}px;
                 width:${(!rect.rot ? rect.width : rect.height) * currScale}px;
                 height:${(!rect.rot ? rect.height : rect.width) * currScale}px;`;
-              $(el).attr('data-orig-w', rect.rot ? rect.height : rect.width);
-              $(el).attr('data-orig-h', rect.rot ? rect.width : rect.height);
-              $(el).attr('data-rot', rect.rot);
+              $(el).attr('data-origW', rect.rot ? rect.height : rect.width);
+              $(el).attr('data-origH', rect.rot ? rect.width : rect.height);
+              // $(el).attr('data-rot', rect.rot);
               _fnc.mapaCorte.setInnerHtml(el, rect).then(() => {/** nothing to do */});
-              // atualiza a linha de eibição de informações abaixo do mapa
-              document.getElementById(`itn_${$(el).attr('data-codetiqueta')}`).innerHTML =
-                _fnc.mapaCorte.producao.makeItemLine(rect)
+              // atualiza a linha de exibição de informações abaixo do mapa
+              document.getElementById(`itn_${rect.ordMAPA}-${rect.ordPECA}`).innerHTML = _fnc._mapa.makeTblItemTR(rect)
+              if(DBUG) console.log(`[<<<] updItemView`)
             },
             verificarDestinoDrop: function(elemento){
-              const ordMAPA = elemento.dataset.ordmapa;// .getAttribute('data-ordmapa');
-              const ordPECA = elemento.dataset.ordpeca;// .getAttribute('data-ordpeca');
+              const ordMAPA = elemento.getAttribute('data-ordmapa');
+              const ordPECA = elemento.getAttribute('data-ordpeca');
+              if(DBUG) console.log(`[>>>] verificarDestinoDrop ordMAPA/ordPECA:[${ordMAPA} / ${ordPECA}]`)
               if(elemento.parentElement && elemento.parentElement.classList.contains('plate')){
-                const w = elemento.getAttribute(`data-orig-w`);
-                const h = elemento.getAttribute(`data-orig-h`);
+                if(DBUG) console.log(`verificarDestinoDrop isPLATE`)
+                const w = elemento.getAttribute(`data-origW`);
+                const h = elemento.getAttribute(`data-origH`);
                 const escala = _obScales[ordMAPA-1] || 0.2;
-                let x = parseFloat(elemento.getAttribute('data-orig-x')) || 0;
-                let y = parseFloat(elemento.getAttribute('data-orig-y')) || 0;
+                let x = parseFloat(elemento.getAttribute('data-origX')) || 0;
+                let y = parseFloat(elemento.getAttribute('data-origY')) || 0;
                 elemento.style.position = 'absolute';
                 elemento.style.transform = 'none';
                 elemento.style.zIndex = '';
@@ -1312,13 +1781,20 @@
 
                 elemento.className = `cut-rect status-pending interact-peca text-white`;
 
-                this.saveItemPoints(ordMAPA, ordPECA, Math.round(x), Math.round(y), w, h, 'mapa');
+                if(DBUG) console.log(`[>>>] verificarDestinoDrop call saveItemPoints`)
+                this.saveItemPoints(ordMAPA, ordPECA, Math.round(x), Math.round(y), w, h);
+                if(DBUG) console.log(`[<<<] verificarDestinoDrop saveItemPoints [<<<]`)
               }
               else{
-                this.dropzone.move2Container(ordMAPA, ordPECA);
+                if(DBUG) console.log(`[###] verificarDestinoDrop noPLATE`)
+                if(DBUG) console.log(`[>>>] verificarDestinoDrop call add2DropZone(ordMAPA:${ordMAPA}, ordPECA:${ordPECA})`)
+                _fnc._dropzone.add2DropZone(ordMAPA, ordPECA);
+                if(DBUG) console.log(`[<<<] verificarDestinoDrop add2DropZone [<<<]`)
               }
+              if(DBUG) console.log(`[<<<] verificarDestinoDrop`)
             },
             validateCollision   : function(target){
+              if(DBUG) console.log(`[>>>] validateCollision`)
               const self = this;
               const idxChapa = parseInt(target.getAttribute('data-ordmapa'));
               const escala = idxChapa ? (_obScales[idxChapa] || 0.2) : 1;
@@ -1329,30 +1805,30 @@
 
               if(chapaElement && chapaElement.classList.contains('plate')){
                 // Força o ID atual a virar uma String limpa
+                /** TODO: currentId deve buscar o item por data-mapapeca ou ordmapa + ordpeca*/
                 const currentId = String(target.getAttribute('data-codetiqueta')).trim();
-                //let rot = target.getAttribute('data-rot');
-                const x1 = parseFloat(target.getAttribute('data-orig-x'));
-                const y1 = parseFloat(target.getAttribute('data-orig-y'));
-                const w1 = parseFloat(target.getAttribute(`data-orig-w`));
-                const h1 = parseFloat(target.getAttribute(`data-orig-h`));
+                const x1 = parseFloat(target.getAttribute('data-origX'));
+                const y1 = parseFloat(target.getAttribute('data-origY'));
+                const w1 = parseFloat(target.getAttribute(`data-origW`));
+                const h1 = parseFloat(target.getAttribute(`data-origH`));
 
                 const outrasPecas = chapaElement.querySelectorAll('.interact-peca');
 
                 for(let peca of outrasPecas){
                   // Força o ID da peça vizinha a virar String para garantir a comparação perfeita
+                  /** TODO: vizinhoId deve buscar o item por data-mapapeca ou ordmapa + ordpeca*/
                   const vizinhoId = String(peca.getAttribute('data-codetiqueta')).trim();
-                  //rot = peca.getAttribute('data-rot');
                   // Pula a validação se for a própria peça que está sendo arrastada
                   if(vizinhoId === currentId) continue;
 
-                  const x2 = parseFloat(peca.getAttribute('data-orig-x'));
-                  const y2 = parseFloat(peca.getAttribute('data-orig-y'));
-                  const w2 = parseFloat(peca.getAttribute(`data-orig-w`));
-                  const h2 = parseFloat(peca.getAttribute(`data-orig-h`));
+                  const x2 = parseFloat(peca.getAttribute('data-origX'));
+                  const y2 = parseFloat(peca.getAttribute('data-origY'));
+                  const w2 = parseFloat(peca.getAttribute(`data-origW`));
+                  const h2 = parseFloat(peca.getAttribute(`data-origH`));
 
                   // Validação de segurança: se houver dados corrompidos na chapa, avisa o console
                   if(isNaN(x2) || isNaN(y2) || isNaN(w2) || isNaN(h2)){
-                    console.error(`[Mapa de Corte] Peça vizinha ${vizinhoId} possui atributos milimétricos inválidos (NaN).`);
+                    if(DBUG) console.error(`[Mapa de Corte] Peça vizinha ${vizinhoId} possui atributos milimétricos inválidos (NaN).`);
                     continue;
                   }
 
@@ -1369,18 +1845,22 @@
 
                 // --- EXECUTANDO O RECÚO AUTOMÁTICO SE HOUVER CONFLITO ---
                 if(haSobreposicao){
-                  console.log(`conflito com a peça: ${pecaConflitoId}`)
+                  if(DBUG) console.log(`conflito com a peça: ${pecaConflitoId}`)
                   const oldX = parseFloat(target.lastValidX_Mm);
                   const oldY = parseFloat(target.lastValidY_Mm);
 
-                  console.warn(`[TRAVA] Bloqueado! O item ${currentId} colidiu com o item ${pecaConflitoId}. Retornando para X:${oldX} Y:${oldY}`);
+                  if(DBUG) console.warn(`[TRAVA] Bloqueado! O item ${currentId} colidiu com o item ${pecaConflitoId}. Retornando para X:${oldX} Y:${oldY}`);
 
                   // Transição visual: deixa vermelho e devolve a posição anterior
                   const backgroundOriginal = target.style.backgroundColor;
                   target.style.backgroundColor = 'rgba(220, 53, 69, 0.95)';
-
-                  target.setAttribute('data-orig-x', oldX);
-                  target.setAttribute('data-orig-y', oldY);
+                  if(DBUG) console.log(`validateCollision retornando\n
+                  ---> origX de:${target.dataset.origX} para:${oldX},
+                  ---> origY de:${target.dataset.origY} para:${oldY},
+                  ---> left  de:${target.style.left}    para:${oldX * escala}px,
+                  ---> top   de:${target.style.top}     para:${oldY * escala}pc`)
+                  target.setAttribute('data-origX', oldX);
+                  target.setAttribute('data-origY', oldY);
                   target.style.left = `${oldX * escala}px`;
                   target.style.top = `${oldY * escala}px`;
 
@@ -1402,25 +1882,29 @@
 
               // Só permite salvar no MariaDB/Express se a peça estiver em local 100% livre
               if( !haSobreposicao){
+                if(DBUG) console.log(`[>>>] validateCollision call verificarDestinoDrop(taraget !!!)`)
                 self.verificarDestinoDrop(target);
+                if(DBUG) console.log(`[<<<] validateCollision call verificarDestinoDrop(taraget !!!)`)
               }
               else{
                 // Caso tenha bloqueado, força o estado do objeto para as coordenadas salvas de volta na tela
-                target.setAttribute('data-orig-x', guardarX);
-                target.setAttribute('data-orig-y', guardarY);
+                target.setAttribute('data-origX', guardarX);
+                target.setAttribute('data-origY', guardarY);
               }
+              if(DBUG) console.log(`[<<<] validateCollision`)
             },
           },
         };
 
       $(document).ready(function(){
+
         if(typeof socket !== 'undefined'){
           // --- LÓGICA DE EVENTOS (SOCKET.IO & ATUALIZAÇÃO AUTOMÁTICA) ---
           // Inicializa canal de escuta do Socket
           // so aciona escutas do socket.io se for 3 ==> Produção
           if(Math.abs(actionCod) === 3){
             // Garante que o objeto socket existe antes de disparar
-            console.log(`[TELA_CORTE] Socket ativo, emitindo aviso 'tela_scanner_aberta'...`)
+            if(DBUG) console.log(`[TELA_CORTE] Socket ativo, emitindo aviso 'tela_scanner_aberta'...`)
             // 1. Assim que a tela abrir, avisa o servidor para ativar o agente
             socket.emit('tela_scanner_aberta', {userID: userId});
 
@@ -1439,12 +1923,12 @@
 
             socket.on('info_OTIMIZA_InputToSave',       (itens) => {
               itens.sort((a, b) => (a.iORD) - (b.iORD));
-              // console.log(`info_OTIMIZA_InputToSave ITENS pos-sort:`, JSON.stringify(itens).substr(0,150))
-              _fnc._otimiza.lstItnIN = JSON.parse(JSON.stringify(itens))
+              console.log(`info_OTIMIZA_InputToSave ITENS pos-sort:`, JSON.stringify(itens).substr(0,150))
+              _fnc._otimiza.lst = JSON.parse(JSON.stringify(itens))
             });
 
             socket.on('info_OTIMIZA_ADD_PEDITN_OK',     (data) => {
-              console.log(`info_OTIMIZA_ADD_PEDITN_OK, salvar informação do cod_peditn no item de entrada:`, data)
+              if(DBUG) console.log(`info_OTIMIZA_ADD_PEDITN_OK, salvar informação do cod_peditn no item de entrada:`, data)
             });
 
             socket.on('statusItemAtualizado',           (payload) => {
@@ -1453,41 +1937,41 @@
 
             socket.on('scannedCode',                    async(dadosDoScanner) => {
 
-              console.log(`fl:${fl} - [CLIENTE] Código repassado pelo servidor:`, dadosDoScanner)
+              if(DBUG) console.log(`fl:${fl} - [CLIENTE] Código repassado pelo servidor:`, dadosDoScanner)
 
               if((dadosDoScanner.type ?? null) === 0){
                 // leitura de código de chapa...
                 // carregar o mapa referente ao código
-                idMONT = dadosDoScanner.numMont
-                iORDER = dadosDoScanner.ordMont
+                idMONT = dadosDoScanner.numMONT
+                iORDER = dadosDoScanner.ordMONT
                 await _fnc
                   .mapaCorte
                   .show(actionCod, idPROJ, idMONT, iORDER, idPROD)
               }
               else                                   {
-                let flxUpdView = ((dadosDoScanner.numMont === idMONT && _dataMaps.mapas?.length === 1) ||
+                let flxUpdView = ((dadosDoScanner.numMONT === idMONT && _dataMaps.mapas?.length === 1) ||
                                   (idMONT === 0 && _dataMaps.mapas?.length > 1))
-                console.log(`fl:${fl} - idMONT: ${idMONT}, flxUpdView:`, flxUpdView)
+                if(DBUG) console.log(`fl:${fl} - idMONT: ${idMONT}, flxUpdView:`, flxUpdView)
                 if(flxUpdView)         {
                   if (idMONT>0){
                       /* leitura de Etiqueta de ítem */
-                    // console.log(`[ y ] Identificada a leitura de uma Etiqueta a ser adicionada à produção: `, dadosDoScanner)
+                    // if(DBUG) console.log(`[ y ] Identificada a leitura de uma Etiqueta a ser adicionada à produção: `, dadosDoScanner)
                     // Dispara a sua lógica existente de atualização do painel
                     if( !dadosDoScanner.hrBaixa) dadosDoScanner.hrBaixa =
                       new Date(new Date().getTime()-(3600000*3)).toISOString().replace('T', ' ').substr(0,19)
-                    _fnc.mapaCorte.producao.add(dadosDoScanner).then(async() => {
-                      await _fnc.mapaCorte.changeStatus(dadosDoScanner.CodEtiqueta, 2)
+                    _fnc._producao.add(dadosDoScanner).then(async() => {
+                      await _fnc.mapaCorte.changeStatus(dadosDoScanner.CodEtiqueta, 2, {ordMAPA: idMONT, ordPECA: iORDER })
                     })
                     // atualiza o status do scanner
                     _fnc.mapaCorte.showScannerStatus(dadosDoScanner.serial, 'Ativo')
                   }
                   else         {
-                    console.log(`[-?-?-] idMONT: ${idMONT}\nLeitura de PRODUÇÃO sem Montagem abertura de montagem!!!`)
+                    if(DBUG) console.log(`[-?-?-] idMONT: ${idMONT}\nLeitura de PRODUÇÃO sem Montagem abertura de montagem!!!`)
                     socket.emit('Info_SCANERR_KO_NOMAPVIEW')
                   }
                 }
                 else if (idMONT === 0) {
-                  console.log(`[-?-?-] idMONT: ${idMONT}\nLeitura de PRODUÇÃO sem Montagem abertura de montagem!!!`)
+                  if(DBUG) console.log(`[-?-?-] idMONT: ${idMONT}\nLeitura de PRODUÇÃO sem Montagem abertura de montagem!!!`)
                   socket.emit('Info_SCANERR_KO_NOMAPVIEW')
                   _l.swall
                     .addSwallDialog(
@@ -1510,7 +1994,7 @@
                     )
                 }
                 else if(idMONT > 0)    {
-                  // console.log(`[ Y ] Identificada a leitura de uma Etiqueta fora da montagem atual: `, dadosDoScanner)
+                  // if(DBUG) console.log(`[ Y ] Identificada a leitura de uma Etiqueta fora da montagem atual: `, dadosDoScanner)
                   /**
                    * avisar que a leitura não faz parte da chapa em exibição...
                    */
@@ -1590,7 +2074,7 @@
             });
 
             socket.on(`info_AGENTESCANNERDESCONECTADO`, async function(data){
-              console.log(`fl: ${fl}::socket.on('info_AGENTESCANNERDESCONECTADO'); data`, data)
+              if(DBUG) console.log(`fl: ${fl}::socket.on('info_AGENTESCANNERDESCONECTADO'); data`, data)
               _fnc.mapaCorte.showScannerStatus("", 'Inativo')
               _l.swall
                 .addSwallDialog('',       // title,
@@ -1621,17 +2105,16 @@
 
         }
         else                             {
-          console.warn("\n==============================================\nSocket.io não detectado.\n\n VERIFICAR!!!.\n==============================================");
+          if(DBUG) console.warn("\n==============================================\nSocket.io não detectado.\n\n VERIFICAR!!!.\n==============================================");
         }
 
       });
-
 
       // Inicialização primária
       _fnc
         .initPage()
         .then(() => {
-          console.log(`mapaCorte invocado com os parâmetros:
+          if(DBUG) console.log(`mapaCorte invocado com os parâmetros:
           actionCod: ${actionCod ?? 'nul'},
           idPROJ: ${idPROJ ?? 'nul'},
           idMONT: ${idMONT ?? 'nul'},
@@ -1647,7 +2130,6 @@
         // console.log(`fl:${fl} - [Simulação Leitor] Bipando item ${id} -> Status: ${status}`);
         _fnc.mapaCorte.changeStatus(id, status);
       };
-
     </script>
 </div>
 <!-- ----------------------------- mapaCorte_div_body.ejs --------------------------------- <<<< -->

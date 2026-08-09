@@ -30,6 +30,43 @@ module.exports = () => {
   
     // <editor-fold defaultstate="collapsed" desc="... BarCode"> //GEN-BEGIN:BarCode
     api_barcode :{
+      async itensEtiquetas(req){
+        let pvNERR = 422000, pvSTR='itensEtiquetas',
+          codOTMZ = req.params?.codOTMZ ?? (req.body.codOTMZ ?? 0),
+          numMONT = req.params?.numMONT ?? (req.body.numMONT ?? 0), qry = '';
+        qry = `SELECT tmnt.num_mont, tb_etiquetas.nOrdemEtq, 0 AS pedItnORD, tmnt.cod_mont AS CodEtiqueta, 1 AS tipo, tb_matwh.W_mat AS width,
+       tb_matwh.H_mat AS height, Null AS Compl, 0 AS ordPECA, tb_mat.dsc_mat AS dsc_item, Null AS dsc_mat, tmnt.qtd_mont AS qtd_item,
+       tmnt.qtd_mont
+      FROM (((db10_0010.tb_otmz AS totm
+        INNER JOIN db10_0010.tb_mont AS tmnt ON totm.cod_otmz = tmnt.cod_otmz)
+        INNER JOIN db10_0010.tb_matwh ON tmnt.cod_mat_WH = tb_matwh.cod_mat_WH)
+        INNER JOIN db10_0010.tb_mat ON tb_matwh.cod_mat = tb_mat.cod_mat)
+        INNER JOIN (db10_0010.tb_etiquetas
+          INNER JOIN db10_0010.tb_mont_x_peditn
+          ON (tb_mont_x_peditn.cod_mont = tb_etiquetas.cod_mont) AND (tb_etiquetas.cod_MntxPedItn = tb_mont_x_peditn.cod_MntxPedItn))
+          ON tmnt.cod_mont = tb_mont_x_peditn.cod_mont
+        where totm.cod_otmz = ${codOTMZ} ${numMONT?'AND tmnt.num_mont=' + numMONT:''}
+        AND tb_mont_x_peditn.num_ordem=1
+      union
+      SELECT tmnt.num_mont, te.nOrdemEtq, tpi.cod_itemCC AS pedItnORD, te.CodEtiqueta, 2 as tipo, tpi.w_item+totm.BOR_PC_L AS width,
+             If(tpi.h_item>10,tpi.h_item+totm.BOR_PC_H,0) AS height, tpi.Compl, tmpi.num_ordem AS ordPECA, tpi.dsc_item, tm.dsc_mat, tpi.qtd_item,
+             tmnt.qtd_mont
+      FROM db10_0010.tb_peditn AS tpi
+        INNER JOIN (db10_0010.tb_otmz AS totm
+          INNER JOIN ((db10_0010.tb_mont_x_peditn AS tmpi
+            INNER JOIN db10_0010.tb_etiquetas AS te ON (tmpi.cod_mont = te.cod_mont) AND (tmpi.cod_MntxPedItn = te.cod_MntxPedItn))
+            INNER JOIN ((db10_0010.tb_mat AS tm
+              INNER JOIN db10_0010.tb_matwh AS tmwh ON tm.cod_mat = tmwh.cod_mat)
+              INNER JOIN db10_0010.tb_mont AS tmnt ON tmwh.cod_mat_WH = tmnt.cod_mat_WH)
+            ON tmpi.cod_mont = tmnt.cod_mont)
+          ON totm.cod_otmz = tmnt.cod_otmz)
+          ON tpi.cod_peditn = tmpi.cod_peditn
+      where totm.cod_otmz = ${codOTMZ} ${numMONT>0?'AND tmnt.num_mont=' + numMONT:''}
+      ORDER BY 1, 2, 3, 4;`
+        console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl},\nroute:${pvSTR}, \nqry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+      
       async updB(bCod){
         let pvNERR = 404000, pvSTR = 'api_barcode.updB', qry;
         qry = `UPDATE db10_0010.tb_processo_item  SET dat_f_real=sysdate() WHERE CodEtiqueta=${bCod}`
@@ -372,8 +409,58 @@ module.exports = () => {
     // </editor-fold>//GEN-END:OrdemCompra
     
     // <editor-fold defaultstate="collapsed" desc="... OTIMIZAÇÃO"> //GEN-BEGIN:OTIMIZAÇÃO
-    mat      : {
+    etiquetas: {
+      async create(req, obj){
+        let pvNERR = 422000, pvSTR='etiquetas.create', objErr,
+          qry = `
+                INSERT INTO db10_0010.tb_etiquetas(cod_mont,cod_MntxPedItn, nOrdemEtq)
+                WITH RECURSIVE repetidor AS (
+                  SELECT tmpi.cod_mont, tmpi.cod_MntxPedItn, tm.qtd_mont, 1 AS nOrd
+                  FROM   db10_0010.tb_mont as tm inner join db10_0010.tb_mont_x_peditn as tmpi using(cod_mont)
+                  WHERE tmpi.cod_mont = ${obj.codMONT}
+                  UNION ALL
+                  SELECT r.cod_mont, r.cod_MntxPedItn, r.qtd_mont, nOrd + 1 as nOrd
+                  FROM repetidor r inner join db10_0010.tb_mont as tmont using(cod_mont)
+                  WHERE r.nOrd < tmont.qtd_mont )
+                SELECT cod_mont, cod_MntxPedItn, nOrd
+                FROM repetidor
+                ORDER BY cod_MntxPedItn, nOrd;`
+        console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
       
+    },
+    grpEtq   : {
+      
+      async create(req){
+        let pvNERR = 416000, pvSTR='grpEtq.create', qry,
+          param = [
+            req.body.DatCria,
+            req.body.Mq_Name,
+            req.body.UsrName,
+            req.body.NumMontCC,
+            req.body.DscGRP,
+          ];
+        qry=`INSERT INTO db10_0010.tb_grpetq
+             SET DatCria=?, Mq_Name=?, UsrName=?, NumMontCC=?, DscGRP=?`;
+        console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, param, pvSTR, pvNERR)
+      },
+  
+      async read(req){
+        let pvNERR = 416000, pvSTR='grpEtq.read', qry;
+        // console.log(`\n[ . . . ] fl:${fl}.${pvSTR} req.body:`, req.body)
+        qry=`SELECT codgrp codGRPETQ
+            FROM db10_0010.tb_grpetq
+            WHERE DscGRP='${req.body.DscGRP}'
+            ORDER BY 1`;
+        // console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+      
+    },
+    mat      : {
+    
       async create(req){
         let pvNERR = 416000, pvSTR='mat.create', qry,
           param = [req.body.dsc_mat,req.body.cod_produto];
@@ -381,7 +468,7 @@ module.exports = () => {
         console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
         return await pool.executeQuery(qry, param, pvSTR, pvNERR)
       },
-  
+    
       async read(req){
         let pvNERR = 416000, pvSTR='mat.read', qry;
         // console.log(`\n[ . . . ] fl:${fl}.${pvSTR} req.body:`, req.body)
@@ -389,21 +476,22 @@ module.exports = () => {
         // console.log(`\n[.......] fl: ${fl}.${pvSTR}, qry:${qry}`)
         return await pool.executeQuery(qry, null, pvSTR, pvNERR)
       },
-      
+    
     },
     matwh    : {
       
       async create(req){
-        let pvNERR = 416000, pvSTR='matwh.create',
+        let pvNERR = 416000, pvSTR='matwh.create', qry = '',
+          { matCOD, matW, matH }= req.body;
           qry=`INSERT INTO db10_0010.tb_matwh
-              SET st_chp = 1, cod_mat = ${req.params.matCOD},
-                  qtd_chp = 9999, W_mat = ${req.params.matW}, H_mat = ${req.params.matH}`;
-        console.log(`\n[. . . .]fl: ${fl}.${pvSTR}, qry:${qry}, req.params:`, req.params)
+              SET st_chp = 1, cod_mat = ${matCOD},
+                  qtd_chp = 9999, W_mat = ${matW}, H_mat = ${matH}`;
+        // console.log(`\n[. . . .]fl: ${fl}.${pvSTR}, qry:${qry}, req.body:`, req.body)
         return await pool.executeQuery(qry, null, pvSTR, pvNERR)
       },
       async read(req){
         let pvNERR = 416000, pvSTR='matwh.read', qry,
-          { matCOD, matW, matH }= req.params;
+          { matCOD, matW, matH }= req.body;
         qry=`SELECT cod_mat_WH codMatWH
             FROM db10_0010.tb_matwh WHERE cod_mat=${matCOD} and W_mat=${matW} and H_mat=${matH} order by 1`;
         console.log(`\n[. . . .]fl: ${fl}.${pvSTR}, matCOD: ${matCOD}, W_mat:${matW}, H_mat:${matH}, qry:${qry}`)
@@ -415,17 +503,10 @@ module.exports = () => {
       async create(req, obj){
         let pvNERR = 417000, pvSTR='mont.create', objErr,
           qry = `INSERT INTO db10_0010.tb_mont SET
-                 cod_otmz = ?, cod_mat_WH = ?, num_mont = ?, qtd_mont = ?, per_aprov = ?, new_nMont = ?`,
-          param = [
-            obj.cod_otmz,
-            obj.cod_mat_WH,
-            obj.num_mont,
-            obj.qtd_mont,
-            obj.per_aprov,
-            obj.new_nMont
-          ];
+                 cod_otmz = ${obj.cod_otmz}, cod_mat_WH = ${obj.cod_mat_WH}, num_mont = ${obj.num_mont},
+                 qtd_mont = ${obj.qtd_mont}, per_aprov = ${obj.per_aprov}, new_nMont = ${obj.new_nMont}`;
         console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}`)
-        return await pool.executeQuery(qry, param, pvSTR, pvNERR)
+        return await pool.executeQuery(qry, null, pvSTR, pvNERR)
       },
     
       async read(id, allCols, isMsAccess=false)       {
@@ -453,10 +534,11 @@ module.exports = () => {
     mont_itn : {
       async create(obj){
         let pvNERR = 421000, pvSTR='Create', objErr,
-          qry = ``,
-          param = [];
-        // logg.info(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
-        return await pool.executeQuery(qry, param, pvSTR, pvNERR);
+          qry = `INSERT INTO db10_0010.tb_mont_x_peditn SET
+              cod_mont=${obj.cod_mont}, TipItem=${obj.TipItem}, x=${obj.x}, y=${obj.y}, l=${obj.l}, h=${obj.h},
+              Idt_rotacionado=${obj.Idt_rotacionado}, num_ordem=${obj.num_ordem}, cod_peditn=${obj.cod_peditn}, cod_pcpitn=${obj.cod_pcpitn}`;
+        console.log(`==${fl}::${pvSTR} =====\ntime:${new Date().getTime()},fl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nobj:${JSON.stringify(obj)}`)
+        return await pool.executeQuery(qry, obj, pvSTR, pvNERR);
       },
     
       async read(id, pID)       {
@@ -481,6 +563,7 @@ module.exports = () => {
         return await pool.executeQuery(qry, null, pvSTR, pvNERR, false, fDel);
       },
     },
+    
     prj      : {
       async create(obj){
         let nERR = pvNERR + 1000, pvSTR='Create', objErr,
@@ -575,7 +658,7 @@ module.exports = () => {
                    h_item=?,dsc_item=?,n_ap=?,cod_mat=?,n_pos=?,binary_proc=?`,
         param = [obj.cod_ped, obj.st_item, obj.cod_itemCC, obj.qtd_item, obj.w_item,
           obj.h_item, obj.dsc_item, obj.n_ap, obj.cod_mat, obj.n_pos, obj.binary_proc];
-        console.log(`=====\nfl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nparam:`, param)
+        // console.log(`=====\nfl:${fl}, fnc:${pvSTR}, \nqry:${qry}, \nparam:`, param)
         try{
           return await pool.executeQuery(qry, param, pvSTR, nERR);
         }
@@ -642,13 +725,13 @@ module.exports = () => {
     // <editor-fold defaultstate="collapsed" desc="... PCP"> //GEN-BEGIN:PCP
     pcp :{
       async create(obj){
-        let pvNERR = 414000, pvSTR='api_pcp', qry;
+        let pvNERR = 414000, pvSTR='pcp.create', qry;
         qry = ``;
         return await pool.executeQuery(qry, null, pvSTR, pvNERR)
       },
       
       async read(id, dtI, dtF, sDsPCP, allCols){
-        let pvNERR = 414000, pvSTR='LstPrjPCP_GET', qry;
+        let pvNERR = 414000, pvSTR='pcp.read', qry;
         qry = `SELECT
       cod, descricao, m2chp, m2Itens, ((1+round(perApr/5,0))*5) perApr, DtOtmiz, QtPcs, codempresa, noremove, pedidos, bl, bh, cod_ped
       FROM db10_0010.cs_lstotmz q
@@ -659,6 +742,13 @@ module.exports = () => {
       ORDER BY q.cod desc, q.DtOtmiz asc`;
         // console.log(`fl: ${fl}.${pvSTR}, id: ${id}, pID:${pID}, qry:${qry}`)
         return await pool.executeQuery(qry, null, pvSTR, pvNERR)
+      },
+  
+      async delete(id, fDel){
+        let nERR = 415000, pvSTR='pcp.delete', objErr,
+          qry = `DELETE FROM db10_0010.tb_pcp WHERE idpcp=${id}`;
+        console.log(`fl: ${fl}.${pvSTR}, id: ${id}, qry:${qry}`)
+        return await pool.executeQuery(qry, null, pvSTR, nERR, false, fDel);
       },
   
       async getResum(id){

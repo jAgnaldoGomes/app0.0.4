@@ -24,14 +24,6 @@ if (process.env.NODE_ENV !== 'production') {
 */
 const MySQLTransport = require('winston-mysql');
 
-const options_default = {
-  host      : process.env.DB_HOST,
-  user      : process.env.DB_USER,
-  password  : process.env.DB_PASS,
-  database  : process.env.DB_NAME,
-  table     : 'sys_logs_default',
-};
-
 //custom log table fields
 const options_custom = {
   host      : process.env.DB_HOST,

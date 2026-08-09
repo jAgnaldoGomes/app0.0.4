@@ -224,7 +224,7 @@ module.exports = function(io, redisClient) { // 💡 Ajustado aqui para receber 
   
   // <editor-fold defaultstate="collapsed" desc="... otimiza"> //GEN-BEGIN:otimiza
   router.get('/otimiza', async (req, res, next) => {
-    const pvNERR=117500;
+    let pvNERR=117500;
     try       {
       res.render('admin/index', {
         url         : req.url,
@@ -238,7 +238,6 @@ module.exports = function(io, redisClient) { // 💡 Ajustado aqui para receber 
             {
               ejs          : 'card_TableData',
               tableTitle   : 'Projetos de Otimização',
-              //subTitle     : 'subTitle',
               js          : ['/js/globalvars.js','/js/_tdOtimiza.js'],
             },
           ]
@@ -419,8 +418,8 @@ module.exports = function(io, redisClient) { // 💡 Ajustado aqui para receber 
           `).join('')}
           
           <script>
-              // Atualiza a tela a cada 5 segundos para ver as conexões mudando em tempo real
-              setTimeout(() => { window.location.reload(); }, 5000);
+              // Atualiza a tela a cada 10 segundos para ver as conexões mudando em tempo real
+              setTimeout(() => { window.location.reload(); }, 10000);
           </script>
       </body>
       </html>

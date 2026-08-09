@@ -146,14 +146,9 @@
     </div>
 
     <!-- Main Footer -->
-    <footer class="main-footer">
-        <!-- Default to the left -->
-        <strong>&copy;2024-2026 <a href="#"><%= process.env.APP_TITLE %></a> - <%= process.env.APP_VERSION %>.</strong>
-        Direitos reservados.
-
-        <!-- To the right -->
-        <div class="float-right d-none d-sm-inline">Vidro é nossa arte</div>
-    </footer>
+    <%-
+    include('./index_footer.ejs');
+    %>
 
     <%-
     include('./index_control_sidebar.ejs');
@@ -163,10 +158,23 @@
 
 </body>
 <script>
-
-  $(document).ready(function(){
+  let iALT=0, iCTRL=0, iSHFT=0, cESC=0
+  $( document ).ready( function() {
+    $( window ).keydown( function( e ) {
+      iSHFT = ( !iSHFT )&&( e.keyCode === 16 );
+      iCTRL = ( !iCTRL )&&( e.keyCode === 17 );
+      iALT =  ( !iALT ) &&( e.keyCode === 18 );
+      if (e.keyCode === 27) cESC++
+      else                  cESC=0
+    } );
+    $( window ).keyup(   function( e ) {
+      iSHFT = ( iSHFT ) &&( !( e.keyCode === 16 ) );
+      iCTRL = ( iCTRL ) &&( !( e.keyCode === 17 ) );
+      iALT  = ( iALT )  &&( !( e.keyCode === 18 ) );
+      if ( cESC === 2 ) { _f.modalClose(modalID); cESC=0 }
+      else              { /** */ }
+    } );
     $(window).contextmenu(function(e){ e.preventDefault(); });
   });
-
 </script>
 </html>

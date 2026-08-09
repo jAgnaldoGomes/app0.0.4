@@ -38,6 +38,138 @@ module.exports = (io) => {
     });
   });
   
+  router.get('/pdfEtiquetas/:codOTMZ?/:numMONT?', async (req, res) => {
+    let pvSTR = `/pdfEtiquetas/:${req.params.codOTMZ??0}?/:${req.params.numMONT??0}?`
+    req.body.codOTMZ = req.params.codOTMZ??0;
+    req.body.numMONT = req.params.numMONT??0;
+    req.params = {};
+    console.log(`\n\n${fl}::${pvSTR} call criarPDF`);
+    await criarPDF(req, res)
+  });
+  
+  router.post('/geraPDF', async (req, res) => {
+    let pvSTR = `/geraPDF/:${req.body.codOTMZ??0}?/:${req.body.numMONT??0}?`
+    console.log(`\n\n${fl}::${pvSTR} call criarPDF`);
+    await criarPDF(req, res)
+  });
+  
+  async function criarPDF(req, res){
+  
+    const PDFDocument = require('pdfkit');
+    const JsBarcode = require('jsbarcode');
+    const { createCanvas } = require('canvas');
+
+    let objErr, pvSTR = '/geraPDF', {codOTMZ, numMONT} = req.params;
+    let url = `${process.env.SRVNAME}:${process.env.SRVPORT}/api/itensEtiquetas`;
+    
+    console.log(`\n\n${fl}::${pvSTR};\ncodOTMZ: ${codOTMZ??0},\nnumMONT: ${numMONT??0}\nurl: ${url}`);
+    let dadosEtiquetas = [];
+    try          {
+      await fetch(url, {
+        method : 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body   : JSON.stringify({codOTMZ:codOTMZ, numMONT: numMONT})
+      })
+        .then( data => {
+          dadosEtiquetas = data;
+          return true
+        } )
+        .catch( err => {
+          console.log(`erro na recuperação dos itens para etiquetas:`, err)
+          return false;
+        });
+    }
+    catch( err ) {
+      console.log(`err:`, err)
+    }
+    if(!dadosEtiquetas) res.status(500).json('FALHAMOS!!!')
+    console.log(`dadosEtiquetas: `, dadosEtiquetas);
+    
+    // 10cm x 7cm convertido para pontos (1 cm = 28.3465 pontos)
+    const width = 10 * 28.3465;
+    const height = 7 * 28.3465;
+    
+    // Inicializa o PDF com o tamanho exato da etiqueta e margens zeradas
+    const doc = new PDFDocument({
+      size: [width, height],
+      margins: { top: 10, bottom: 10, left: 15, right: 15 }
+    });
+    
+    // Configura o cabeçalho de resposta para download do PDF
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename=etiquetas.pdf');
+    doc.pipe(res);
+    
+    dadosEtiquetas.forEach((dados, index) => {
+      // Cria uma nova página a partir da segunda etiqueta
+      if (index > 0) {
+        doc.addPage({ size: [width, height], margins: { top: 10, bottom: 10, left: 15, right: 15 } });
+      }
+      
+      // Desenha a borda externa da etiqueta
+      doc.rect(5, 5, width - 10, height - 10).strokeColor('#000000').lineWidth(1.5).stroke();
+      
+      // Gera o buffer do código de barras Code39 usando Canvas
+      const canvas = createCanvas();
+      let strBC=
+        `${dados.num_mont.toString().padStart(3,'0')}.${dados.CodEtiqueta.toString().padStart(6,'0')}${dados.tipo===1?'0':'.'}${dados.nOrdemEtq.toString().padStart(2,'0')}`
+      
+      JsBarcode(canvas, strBC, {
+        format: "CODE39",
+        width: 1.2,        // Largura das barras ajustada para precisão térmica
+        height: 40,        // Altura da barra
+        displayValue: true, // Mostra o texto abaixo das barras
+        fontSize: 10,
+        font: "Helvetica"
+      });
+      const barcodeBuffer = canvas.toBuffer();
+      
+      if (dados.tipo === 1) {
+        // Etiqueta da montagem
+        // SELECT tmnt.num_mont, 0 AS nOrdemEtq, 0 AS pedItnORD, 0 AS CodEtiqueta, 1 as tipo, tb_matwh.W_mat AS width,
+        //        tb_matwh.H_mat AS height, null AS Compl, 0 AS ordPECA, tb_mat.dsc_mat AS dsc_item, null as dsc_mat, tmnt.qtd_mont AS qtd_item,
+        //        tmnt.qtd_mont, tMONT
+        // --- MODELO 1 (SUPERIOR) ---
+        doc.font('Helvetica-Bold').fontSize(18).text(`Montagem ${dados.num_mont} / ${dados.tMONT}`, { align: 'center' });
+        doc.moveDown(0.2);
+        doc.fontSize(16).text(dados.dsc_item, { align: 'center' });
+        doc.moveDown(0.2);
+        doc.fontSize(20).text(`${dados.width} x ${dados.height}`, { align: 'center' });
+        
+      }
+      else {
+        // Etiqueta da peça
+        // --- MODELO 2 (INFERIOR) ---
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text(`Projeto: 000`, 15, 15);
+        doc.text(`Material: ${dados.dsc_mat}`, 15, 27);
+        
+        doc.fontSize(14).text(dados.dsc_item, { align: 'center' });
+        doc.moveDown(0.6);
+        doc.fontSize(12).text(`${dados.width} x ${dados.height}`, { align: 'center' });
+        doc.fontSize(10).text(dados.Compl, { align: 'center' });
+      }
+      
+      // Posiciona o código de barras
+      doc.image(barcodeBuffer, (width / 2) - 60, height - 65, { width: 120 });
+      
+      // Rodapé
+      doc.font('Helvetica-Bold').fontSize(8);
+      doc.text( new Date().toLocaleString('pt-BR', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',','') , 15, height - 20);
+      doc.text(`Mont: ${dados.num_mon} / Ord. Etiq.: ${dados.nOrdemEtq}`, width - 110, height - 20, { width: 95, align: 'right' });
+      
+    });
+    
+    doc.end();
+  }
+  
+  router.get('/itensEtiquetas/:codOTMZ', async (req, res, next) => {
+    let pvNERR=423100,pvSTR='itensEtiquetas';
+    console.log(`pvSTR: ${pvSTR},\n ==> req.body:`, req.body, '\n ==> req.params:', req.params)
+    if (!req.body.codOTMZ??null) req.body.codOTMZ = req.params.codOTMZ;
+    await ctll.api_barcode.itensEtiquetas(req, res, next)
+  });
+  
   // <editor-fold defaultstate="collapsed" desc="... FORMIO - Manutenção de Formulários"> //GEN-BEGIN:FORMIO - Manutenção de Formulários
   
   /** api de manutenção dos Schemas JSON */
@@ -133,22 +265,22 @@ module.exports = (io) => {
       idPROD = parseInt(req.params?.idPROD ?? 0),
       idMONT = parseInt(req.params?.idMONT ?? 0),
       pvSTR = '/mapaCorte', url = '';
-    
+      
     try        {
       await admin
         .isSessionActive(req)
-        .then(() => {
+        .then((reqVAR) => {
           url =  'mapaCorte/index_mapaCorte.ejs';
           // console.log(`chamando url: ${url} - /${actionCod}/${idPROJ}/${idMONT}/${idPROD} user:`, req.session.user)
           res.render(url, {
-            url   : req.url,
-            user  : req.session.user,
+            url   : reqVAR.url,
+            user  : reqVAR.session.user,
             params: {
               actionCod: actionCod,
               idPROJ   : idPROJ,
               idPROD   : idPROD,
               idMONT   : idMONT,
-              clientMQ: req.ip || process.env.COMPUTERNAME
+              clientMQ: reqVAR.ip || process.env.COMPUTERNAME
             },
             view  : {
               links : [
@@ -157,7 +289,7 @@ module.exports = (io) => {
               ],
               incs: [
                 {
-                  // js : ['/js/globalvars.js',`/js/utils.js`,`/js/main.js`] ,
+                  // js : ['/js/globalvars.js',`/js/utils.js`,`/js/controlSideBarMain.js`] ,
                   ejs: `mapaCorte${(actionCod===1)?'_img_body':(actionCod===2)?'_div_body':'_div_body'}.ejs`
                 }
               ],
@@ -193,22 +325,41 @@ module.exports = (io) => {
   
   // <editor-fold defaultstate="collapsed" desc="... OTIMIZAÇÃO"> //GEN-BEGIN:OTIMIZAÇÃO
   
+  router.post('/etiquetas', async (req, res, next) => {
+    await ctll.etiquetas.create(req, res, next)
+  });
+  
+  router.post('/grpEtq', async (req, res, next) => {
+    if ((req.body.CodGrp??0)===-1){
+      console.log(`\nfl:${fl} /api/grpEtq POST.READ req.body:`, req.body)
+      await ctll.grpEtq.create(req, res, next)
+    }
+    else                          {
+      console.log(`\nfl:${fl} /api/grpEtq POST.CREATE req.body:`, req.body)
+      await ctll.grpEtq.read(req, res, next)
+    }
+  });
+  
   router.post('/mat', async (req, res, next) => {
     if (req.body.matDSC??null){
-      // console.log(`\nfl:${fl} /api/mat READ req.body:`, req.body)
+      console.log(`\nfl:${fl} /api/mat POST.READ req.body:`, req.body)
       await ctll.mat.read(req, res, next)
     }
     else{
-      console.log(`\nfl:${fl} /api/mat CREATE req.body:`, req.body)
+      console.log(`\nfl:${fl} /api/mat POST.CREATE req.body:`, req.body)
       await ctll.mat.create(req, res, next)
     }
     
   });
-  
-  router.post('/matwh/:matCOD/:matW/:matH', async (req, res, next) => {
-    await ctll.matwh.create(req, res, next)
+  router.post('/matwh', async (req, res, next) => {
+    if (!(req.body.matCOD??0)===0){
+      await ctll.matwh.create(req, res, next)
+    }
+    else{
+      await ctll.matwh.read(req, res, next)
+    }
   });
-  router.get('/matwh/:matCOD/:matW/:matH', async (req, res, next) => {
+  router.get('/matwh', async (req, res, next) => {
     await ctll.matwh.read(req, res, next)
   });
   
@@ -218,17 +369,20 @@ module.exports = (io) => {
   router.get('/mont', async (req, res, next) => {
     await ctll.mont.read(req, res, next)
   });
+  router.post('/mont_itn', async (req, res, next) => {
+    await ctll.mont_itn.create(req, res, next)
+  });
 
 // Itens da Otimização
   router.post( '/prj_itn', async (req, res, next) => {
     // console.log(`acionada a rota /api/prj_itn.post req.body:`, req.body);
     await ctll.prj_itn.create(req, res, next)
   } );
-  
   router.get( '/prj_itn', async (req, res, next) => {
     console.log(`acionando a rota /api/prj_itn`);
     await ctll.prj_itn.read(req, res, next)
   } );
+  
   
   // </editor-fold>//GEN-END:OTIMIZAÇÃO
   
@@ -241,6 +395,11 @@ module.exports = (io) => {
   router.get('/api_pcp', async (req, res, next) => {
     await ctll.pcp.read(req, res, next)
   });
+  
+  router.delete('/api_pcp', async (req, res, next) => {
+    await ctll.pcp.delete(req, res, next)
+  });
+  
   
   router.get('/pcp_rowdetail', async (req, res, next) => {
     await ctll.pcp_rowdetail(req, res, next)
@@ -377,7 +536,7 @@ module.exports = (io) => {
      // Resultado: ['e044232', 'm001', 'o01']
      */
     vtrCod = bcRead.CodEtiqueta.split(/\.|\b(?=[a-zA-Z])/).filter(Boolean);
-    bcRead.numMont = Number(vtrCod[0])
+    bcRead.numMONT = Number(vtrCod[0])
     if (vtrCod[0].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
     if (vtrCod.length===2)      {
       /* "001.005578001" */
@@ -385,7 +544,7 @@ module.exports = (io) => {
       // abrindo nova chapa para produção
       bcRead.type    = 0
       bcRead.CodEtiqueta = Number(vtrCod[1].substr(0,6))
-      bcRead.ordMont = Number(vtrCod[1].substr(7,3))
+      bcRead.ordMONT = Number(vtrCod[1].substr(7,3))
       if (vtrCod[1].split(/[a-zA-Z]/).length !== 1) bcRead.type = -1
     }
     else if (vtrCod.length===3) {
@@ -396,7 +555,7 @@ module.exports = (io) => {
         // console.log(`fl:${fl} - [Recebimento de BIP] Bip de PEÇA, recebido da produção:`, bcRead);
         bcRead.type        = 1
         bcRead.CodEtiqueta = Number(vtrCod[1])
-        bcRead.ordMont     = Number(vtrCod[2])
+        bcRead.ordMONT     = Number(vtrCod[2])
       }
       else                      {
         /* erro de leitura */

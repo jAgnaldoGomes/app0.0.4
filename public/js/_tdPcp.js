@@ -6,7 +6,6 @@
  * c[g] is undefined => qtd cols definidas no datatable !== colunas retornada com os dados, ver tDef.struct.tblHdr
  */
 
-// <editor-fold defaultstate="collapsed" desc="... Variáveis do form"> //GEN-BEGIN:Variáveis do form
 'use strict'
 let
   // <editor-fold defaultstate="collapsed" desc="... Variáveis a alterar"> //GEN-BEGIN:Variáveis a alterar
@@ -249,7 +248,8 @@ var _tbDfs     = [],
                 //              ( type,                   dtKey,  img,                                     btnTXT=null,tLVL=0)
                 return _l.fmtBTN("edt", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-edit" aria-hidden="true"> </i>') +
                        _l.fmtBTN("del", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-trash" aria-hidden="true"> </i>') +
-                       _l.fmtBTN("lst", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-book" aria-hidden="true"> </i>')
+                       _l.fmtBTN("lst", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-book" aria-hidden="true"> </i>') +
+                       _l.fmtBTN("etq", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-map" aria-hidden="true"> </i>')
               },
             },
             type: 'BtnACTIONS', dtTblCol: true,
@@ -333,7 +333,6 @@ var _tbDfs     = [],
     // </editor-fold>//GEN-END:definição da tabela master de exibição de dados
   };
 // </editor-fold>//GEN-END:DOM_Vars
-// </editor-fold>//GEN-END:Variáveis do form
 
 // <editor-fold defaultstate="collapsed" desc="... Criação do DataTable"> //GEN-BEGIN:Criação do DataTable
 
@@ -529,6 +528,10 @@ async function showDATA(type, idREG, tLevel, e){
       }
       
       switch(true){
+        case (type==='etq')                       :
+          urlDATAEDIT = `${HOST_URL}/api/pdfEtiquetas/${idREG}`
+          window.location.href = urlDATAEDIT;
+          return;
         case (type==='new')                       :
           idREG       = -1
           break;

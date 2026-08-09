@@ -26,11 +26,33 @@ module.exports = (io) => {
     // <editor-fold defaultstate="collapsed" desc="... BarCode"> //GEN-BEGIN:BarCode
     api_barcode: {
       
+      async itensEtiquetas(req, res, next){
+        let pvSTR='api_barcode.itensEtiquetas',objErr;
+        
+        try       {
+          await api_MD
+            .api_barcode
+            .itensEtiquetas(req)
+            .then( data => {
+              return data;
+            } )
+            .catch( err => {
+              console.log(`err:`, err)
+              res.status(200).send(objErr);
+            });
+        }
+        catch(err){
+          console.log(`err:`, err)
+          res.status(200).send(objErr);
+        }
+      },
+      
       async updBC(req, res, next){
         let pvSTR='api_barcode.updBC',pvNERR=nERR+18000,objErr,
           bCod = (req.query?.bcCode ?? (req.body?.bcCode ?? (req.json?.bcCode ?? null))),
           oMsg = {usr: req.session.user.nom_usu},
           obj  = { CodEtiqueta: bCod };
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`
         try       {
           api_MD
             .api_barcode
@@ -41,14 +63,14 @@ module.exports = (io) => {
               data.cod_usu   = req.session.user.cod_usu;
               if(data.affectedRows === 1){
                 data.obj     = obj
-                io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                io.to(socketUSER)
                   .emit(`info_BCode_READ_OK`, oMsg)
                 res.status(200).send(data)
               }
               else                       {
                 objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+10, { errMessage:'info_BCode_CodeNOTFOUND', bCod: bCod}, req)
                 console.log(`io.emit(info_BCode_CodeNOTFOUND)`)
-                io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                io.to(socketUSER)
                   .emit(`info_BCode_CodeNOTFOUND`, objErr)
                 //logg.warn( `pvSTR_${pvSTR}.${nERR+19}`, objErr )
                 res.status(200).send(objErr);
@@ -57,7 +79,7 @@ module.exports = (io) => {
             .catch( err => {
               objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+20, err, req)
               console.log(`io.emit(info_BCode_READ_KO)`)
-              io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+              io.to(socketUSER)
                 .emit(`info_BCode_READ_KO`, objErr )
               //logg.error( `pvSTR_${pvSTR}.${nERR+29}`, objErr )
               res.status(200).send(objErr);
@@ -66,7 +88,7 @@ module.exports = (io) => {
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+90, err, req)
           console.log(`io.emit(info_BCode_READ_KO try.catch)`)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_BCode_READ_KO`, objErr )
           //logg.error( `pvSTR_${pvSTR}.${nERR+99}`, objErr )
           res.status(200).send(objErr);
@@ -130,6 +152,7 @@ module.exports = (io) => {
     },
   
     async FormaPGtoItn_DEL(req, res, next){
+      let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`
       let pvSTR='FormaPGtoItn_DEL',pvNERR=nERR+26400,objErr,
         obj = {
           cod_itn_tip_pagamento              : req.body.id,
@@ -146,7 +169,7 @@ module.exports = (io) => {
           if(data){
             data.cod_usu = req.session.user.cod_usu;
             data.obj     = obj;
-            io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+            io.to(socketUSER)
               .emit(`info_FormaPGtoItn_DEL_${(data.affectedRows!==0)?'OK':'KO'}`, data)
             res.status(200).send(data);
           }
@@ -186,6 +209,7 @@ module.exports = (io) => {
         })
     },
     async FormaPGtoItn_SET(req, res, next){
+      let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`
       let pvSTR='FormaPGtoItn_SET',pvNERR=nERR+26300,objErr,
         obj = [
           req.body.ord_itn_tip_pagamento, req.body.dsc_itn_tip_pagamento, req.body.per_itn_tip_pagamento,
@@ -199,7 +223,7 @@ module.exports = (io) => {
             // logg.info(`${fl}.${pvSTR}::data:`, data)
             data.cod_usu = req.session.user.cod_usu;
             data.obj     = Object.assign({}, {cod_itn_tip_pagamento: (req.body.id>0?req.body.id:data.insertId)}, req.body);
-            io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+            io.to(socketUSER)
               .emit((
               (data.insertId)
               ?`info_FormaPGtoItn_ADD_${(data.affectedRows!==0)?'OK':'KO'}`
@@ -282,6 +306,7 @@ module.exports = (io) => {
           })
       },
       async set(req, res, next){
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
         let pvSTR='formIO.set',pvNERR=nERR+17000,objErr;
         await api_MD
           .formIO
@@ -289,7 +314,7 @@ module.exports = (io) => {
           .then( data => {
             if (data) {
               data = Object.assign({},{success:true},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
-              io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+              io.to(socketUSER)
                 .emit((
                 (data.insertId)
                 ?`info_FormIO_ADD_${(data.affectedRows!==0)?'OK':'KO'}`
@@ -367,13 +392,14 @@ module.exports = (io) => {
         })
     },
     async FormioSCHEMA_SET(req, res, next){
+      let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
       let pvSTR='FormioSCHEMA_SET',pvNERR=nERR+17000,objErr;
       await api_MD
         .FormioSCHEMA_SET(req)
         .then( data => {
           if (data) {
             data = Object.assign({},{success:true},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
-            io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+            io.to(socketUSER)
               .emit((
               (data.insertId)
               ?`info_FormIO_ADD_${(data.affectedRows!==0)?'OK':'KO'}`
@@ -638,9 +664,10 @@ module.exports = (io) => {
     // </editor-fold>//GEN-END:Menus
   
     // <editor-fold defaultstate="collapsed" desc="... OTIMIZAÇÃO"> //GEN-BEGIN:OTIMIZAÇÃO
-    prj     :{
+    prj      :{
       create : async function(req, res){
-        let objErr, pvNERR=nERR + 10000, pvSTR='create',
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+        let objErr, pvNERR=nERR + 10000, pvSTR='prj.create',
           oMsg = {usr: req.session.user.nom_usu},
           obj  = ({
             dsc_prj,per_aprov,DT_INI_CALC,
@@ -659,13 +686,13 @@ module.exports = (io) => {
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows===1){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_pvNERR_ADD_OK`, oMsg)
                  res.status(200).send(data);
                }
                else                     {
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { errMessage:'Erro ao processar a solicitação!'}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJ_ADD_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200).send(objErr);
@@ -673,7 +700,7 @@ module.exports = (io) => {
              })
              .catch(err => {
                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+200, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJ_ADD_KO`, objErr )
                logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr ) /** Este erro já foi logado na função de execução no BD */
                res.status(200).send(objErr);
@@ -681,7 +708,7 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJ_ADD_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
           res.status(200).send(objErr);
@@ -689,11 +716,11 @@ module.exports = (io) => {
       },
     
       read   : async function(req, res){
-        let objErr, pvNERR=nERR+2000, pvSTR='read',
+        let objErr, pvNERR=nERR+2000, pvSTR='prj.read',
           isMsAccess = (req.query?.isMsAccess ?? (req.body?.isMsAccess ?? (req.params.isMsAccess ?? false))),
           id         = (req.query?.id         ?? (req.body?.id         ?? (req.json?.id          ?? null))),
           allCols    = (req.query?.ALL_COLS   ?? (req.body?.ALL_COLS   ?? null));
-        try{
+        try       {
           // console.log(`${fl}::${pvSTR}:id: ${id}; body: ${JSON.stringify(req.body)}`);
           api_MD.prj
              .read(id, allCols, isMsAccess)
@@ -722,7 +749,8 @@ module.exports = (io) => {
       },
     
       update : async function(req, res){
-        let objErr, pvNERR=nERR+3000, pvSTR='update',
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+        let objErr, pvNERR=nERR+3000, pvSTR='prj.update',
           id   = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null))),
           fUpd = (req.query?.forceUPD??false),
           oMsg = {usr: req.session.user.nom_usu},
@@ -743,14 +771,14 @@ module.exports = (io) => {
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows === 1||(fUpd)){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJ_UPD_OK`, oMsg)
                  res.status(200).send(data)
                }
                else                       {
                  // console.log(`fl: ${fl}.${pvSTR} data 10.0:`, data)
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { errMessage:'Erro ao processar a solicitação!'}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJ_UPD_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200).send(objErr);
@@ -759,7 +787,7 @@ module.exports = (io) => {
              .catch(async err => {
                // console.log(`fl: ${fl}.${pvSTR} data 20.0:`, err)
                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+200, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJ_UPD_KO`, objErr )
                logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr ) /** Este erro já foi logado na função de execução no BD */
                res.status(200).send(objErr);
@@ -767,7 +795,7 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJ_UPD_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
           res.status(200).send(objErr);
@@ -775,7 +803,8 @@ module.exports = (io) => {
       },
     
       delete : async function(req, res){
-        let objErr, pvNERR = nERR+4000, pvSTR='delete',
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+        let objErr, pvNERR = nERR+4000, pvSTR='prj.delete',
           id   = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null))),
           fDel = (req.query?.forceDEL??false),
           oMsg = {usr: req.session.user.nom_usu},
@@ -796,13 +825,13 @@ module.exports = (io) => {
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows === 1){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_${ioName}_DEL_OK`, oMsg)
                  res.status(200).send(data);
                }
                else                       {
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { sqlMessage:"Não foi possível executar!<br><br>Verifique informações dependentes do registro selecionado."}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJ_DEL_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200)//.send(objErr);
@@ -810,7 +839,7 @@ module.exports = (io) => {
              })
              .catch(err => {
                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJ_DEL_KO`, objErr)
                logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr )
                res.status(200).send(objErr);
@@ -818,14 +847,14 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJ_DEL_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
           res.status(200).send(objErr);
         }
       },
     },
-    prj_itn :{
+    prj_itn  :{
       /**
        * TODO: Falta acertos finais
        * @param req
@@ -833,8 +862,8 @@ module.exports = (io) => {
        * @returns {Promise<void>}
        */
       create : async function(req, res){
-        // console.log(`fl:${fl}, prj_itn.create req.body:`, req.body);
-        let objErr, pvNERR=nERR + 10000, pvSTR='create',
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+        let objErr, pvNERR=nERR + 10000, pvSTR='prj_itn.create',
           oMsg = {usr: req.session.user.nom_usu},
           obj  = {
             //cod_peditn
@@ -856,19 +885,19 @@ module.exports = (io) => {
           api_MD.prj_itn
              .create(obj)
              .then(data => {
-               console.log(`fl:${fl}.${pvSTR}, retorno do MariaDB:`, data);
+               // console.log(`fl:${fl}.${pvSTR}, retorno do MariaDB:`, data);
                obj            = Object.assign({},{cod_ped: data.insertId}, obj)
                oMsg.obj       = obj;
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows===1){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_ADD_PEDITN_OK`, {codIOTM: obj.codIOTM, codPEDITN: data.insertId})
                  res.status(200).send(data);
                }
                else                     {
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { errMessage:'Erro ao processar a solicitação!'}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_ADD_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200).send(objErr);
@@ -876,7 +905,7 @@ module.exports = (io) => {
              })
              .catch(err => {
                objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+200, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJITN_ADD_KO`, objErr )
                logg.error( `${fl}.${pvSTR}.${nERR+290}`, objErr ) /** Este erro já foi logado na função de execução no BD */
                res.status(200).send(objErr);
@@ -884,7 +913,7 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJITN_ADD_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${nERR+990}`, objErr )
           res.status(200).send(objErr);
@@ -897,7 +926,7 @@ module.exports = (io) => {
        * @returns {Promise<void>}
        */
       read   : async function(req, res){
-        let objErr, pvNERR=nERR+2000, pvSTR='read',
+        let objErr, pvNERR=nERR+2000, pvSTR='prj_itn.read',
           isMsAccess = (req.query?.isMsAccess ?? (req.body?.isMsAccess ?? (req.params.isMsAccess ?? false))),
           id         = (req.query?.id         ?? (req.body?.id         ?? (req.json?.id          ?? null))),
           pID        = (req.query?.pID        ?? (req.body?.pID        ?? (req.json?.pID         ?? null))),
@@ -937,7 +966,8 @@ module.exports = (io) => {
        * @returns {Promise<void>}
        */
       update : async function(req, res){
-        let objErr, pvNERR=nERR+3000, pvSTR='update',
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+        let objErr, pvNERR=nERR+3000, pvSTR='prj_itn.update',
           id   = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null))),
           fUpd = (req.query?.forceUPD??false),
           oMsg = {usr: req.session.user.nom_usu},
@@ -958,14 +988,14 @@ module.exports = (io) => {
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows === 1||(fUpd)){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_UPD_OK`, oMsg)
                  res.status(200).send(data)
                }
                else                       {
                  // console.log(`fl: ${fl}.${pvSTR} data 10.0:`, data)
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { errMessage:'Erro ao processar a solicitação!'}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_UPD_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200).send(objErr);
@@ -974,7 +1004,7 @@ module.exports = (io) => {
              .catch(async err => {
                // console.log(`fl: ${fl}.${pvSTR} data 20.0:`, err)
                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+200, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJITN_UPD_KO`, objErr )
                logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr ) /** Este erro já foi logado na função de execução no BD */
                res.status(200).send(objErr);
@@ -982,20 +1012,20 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJITN_UPD_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
           res.status(200).send(objErr);
         }
       },
       /**
-       * TODO: Falta aceretos finais
+       * TODO: Falta acertos finais
        * @param req
        * @param res
        * @returns {Promise<void>}
        */
       delete : async function(req, res){
-        let objErr, pvNERR = nERR+4000, pvSTR='delete',
+        let objErr, pvNERR = nERR+4000, pvSTR='prj_itn.delete',
           id   = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null))),
           fDel = (req.query?.forceDEL??false),
           oMsg = {usr: req.session.user.nom_usu},
@@ -1016,13 +1046,13 @@ module.exports = (io) => {
                data.cod_usu   = req.session.user.cod_usu;
                if(data.affectedRows === 1){
                  data.obj       = obj
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_DEL_OK`, oMsg)
                  res.status(200).send(data);
                }
                else                       {
                  objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { sqlMessage:"Não foi possível executar!<br><br>Verifique informações dependentes do registro selecionado."}, req)
-                 io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+                 io.to(socketUSER)
                    .emit(`info_PRJITN_DEL_KO`, objErr)
                  logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
                  res.status(200)//.send(objErr);
@@ -1030,7 +1060,7 @@ module.exports = (io) => {
              })
              .catch(err => {
                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
-               io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+               io.to(socketUSER)
                  .emit(`info_PRJITN_DEL_KO`, objErr)
                logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr )
                res.status(200).send(objErr);
@@ -1038,7 +1068,7 @@ module.exports = (io) => {
         }
         catch(err){
           objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
-          io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+          io.to(socketUSER)
             .emit(`info_PRJITN_DEL_KO`, objErr )
           logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
           res.status(200).send(objErr);
@@ -1046,16 +1076,56 @@ module.exports = (io) => {
       },
     
     },
-    mat:{
+  
+    etiquetas: {
+      create : async function(req, res){
+        let
+          objErr, pvNERR = nERR + 9000, pvSTR = 'etiquetas.create',
+          oMsg = {usr: req.session.user.nom_usu},
+          obj = req.body;
+        // console.log(`${fl}::${pvSTR}; req.body:`, req.body);
+        try       {
+          api_MD
+            .etiquetas
+            .create(req, obj)
+            .then(data => {
+              console.log(`${fl}::${pvSTR}; data: `, data);
+              obj = Object.assign({}, { cod_mont: data.insertId ?? 0 }, obj )
+              oMsg.obj = obj;
+              data.cod_usu = req.session.user.cod_usu;
+              if(data.insertId){
+                data = { success: true, ...obj}
+                res.status(200).send(data);
+              }
+              else            {
+                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR + 100, {errMessage: 'Erro ao processar a solicitação!'}, req)
+                logg.warn(`${fl}.${pvSTR}.${pvNERR + 190}`, objErr)
+                res.status(200).send(objErr);
+              }
+            })
+            .catch(err => {
+              objErr = vtCONST.getErrMsg(fl, pvSTR, nERR + 200, err, req)
+              logg.error(`${fl}.${pvSTR}.${nERR + 290}`, objErr) // Este erro já foi logado na função de execução no BD
+              res.status(200).send(objErr);
+            });
+        }
+        catch(err){
+          objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR + 900, err, req)
+          logg.error(`${fl}.${pvSTR}.${pvNERR + 990}`, objErr)
+          res.status(200).send(objErr);
+        }
+      },
+    },
+    grpEtq   :{
       
       async create(req, res, next){
-        let pvSTR='mat.create',pvNERR=nERR+24000,objErr;
+        let pvSTR='grpEtq.create',pvNERR=nERR+24000,objErr;
         console.log(`\nfl:${fl}.${pvSTR} req.body:`, req.body)
         await api_MD
-          .mat.create(req)
+          .grpEtq.create(req)
           .then( data => {
             if (data) {
-              console.log(`\nfl:${fl}.${pvSTR} data[A0]:`, data)
+              // console.log(`\nfl:${fl}.${pvSTR} data[A0]:`, data)
               data = Object.assign({},{success:((data[0]?.length??0)>0)},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
               res.json(data);
             }
@@ -1073,39 +1143,13 @@ module.exports = (io) => {
             res.status(200).send(objErr);
           } )
       },
-  
-/*
-      async ready(req, res, next){
-        let pvSTR='mat.read',pvNERR=nERR+24000,objErr;
-        await api_MD
-          .mat.read(req)
-          .then( data => {
-            if (data) {
-              // console.log(`\nfl: ${fl}.${pvSTR} data[A0]:`, data)
-              console.log(`\nfl: ${fl}.${pvSTR} data[A0] pronto para return:`, data[0])
-              // return data[0]
-              res.json(data[0]);
-            }
-            else      {
-              objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+10, { errMessage:'Erro ao processar a solicitação!'}, req)
-              logg.warn( `${fl}.${pvSTR}.${pvNERR+10}`, objErr )
-              res.status(200).send(objErr);
-            }
-          } )
-          .catch( err => {
-            objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
-            logg.error( `${fl}.${pvSTR}.${pvNERR+20}`, objErr )
-            res.status(200).send(objErr);
-          } )
-      },
-*/
       
       async read(req, res, next) {
-        let pvSTR = 'mat.read', pvNERR = nERR + 24000, objErr;
+        let pvSTR = 'grpEtq.read', pvNERR = nERR + 24000, objErr;
         try {
           const data = await
-            api_MD.mat.read(req)
-                  // .then( data =>{  });
+            api_MD.grpEtq.read(req)
+          
           if (data) {
             return res.json({ success: (data.length>0), ...data[0] });
           } else {
@@ -1120,8 +1164,60 @@ module.exports = (io) => {
           return res.status(500).send(objErr); // Mudado para 500 (Server Error)
         }
       },
+      
     },
-    matwh:{
+  
+    mat      :{
+    
+      async create(req, res, next){
+        let pvSTR='mat.create',pvNERR=nERR+24000,objErr;
+        console.log(`\nfl:${fl}.${pvSTR} req.body:`, req.body)
+        await api_MD
+          .mat.create(req)
+          .then( data => {
+            if (data) {
+              // console.log(`\nfl:${fl}.${pvSTR} data[A0]:`, data)
+              data = Object.assign({},{success:((data[0]?.length??0)>0)},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
+              res.json(data);
+            }
+            else      {
+              // console.log(`\nfl:${fl}.${pvSTR} data[B0]:`, data)
+              objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+10, { errMessage:'Erro ao processar a solicitação!'}, req)
+              logg.warn( `${fl}.${pvSTR}.${pvNERR+10}`, objErr )
+              res.status(200).send(objErr);
+            }
+          } )
+          .catch( err => {
+            console.log(`\nMariaDB.${pvSTR} data[C0]:`, err)
+            objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
+            logg.error( `${fl}.${pvSTR}.${pvNERR+20}`, objErr )
+            res.status(200).send(objErr);
+          } )
+      },
+    
+      async read(req, res, next) {
+        let pvSTR = 'mat.read', pvNERR = nERR + 24000, objErr;
+        try {
+          const data = await
+            api_MD.mat.read(req)
+          
+          if (data) {
+            return res.json({ success: (data.length>0), ...data[0] });
+          } else {
+            objErr = vtCONST.getErrMsg(fl, pvSTR, nERR + 10, { errMessage: 'Erro ao processar a solicitação!' }, req);
+            logg.warn(`${fl}.${pvSTR}.${pvNERR + 10}`, objErr);
+            return res.status(400).send(objErr); // Mudado para 400 (Bad Request) ou o status de erro adequado
+          }
+        
+        } catch (err) {
+          objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR + 20, err, req);
+          logg.error(`${fl}.${pvSTR}.${pvNERR + 20}`, objErr);
+          return res.status(500).send(objErr); // Mudado para 500 (Server Error)
+        }
+      },
+    
+    },
+    matwh    :{
       
       async create(req, res, next){
         let pvSTR='matwh.create',pvNERR=nERR+24000,objErr;
@@ -1129,12 +1225,12 @@ module.exports = (io) => {
           .matwh.create(req)
           .then( data => {
             if (data) {
-              console.log(`\nMariaDB.${pvSTR} data[A1]:`, data.affectedRows, data.insertId)
+              // console.log(`\nMariaDB.${pvSTR} data[A1]:`, data.affectedRows, data.insertId)
               data = Object.assign({},{success:true},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
               res.json(data);
             }
             else      {
-              console.log(`\nMariaDB.${pvSTR} data[B1]:`, data)
+              // console.log(`\nMariaDB.${pvSTR} data[B1]:`, data)
               objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+10, { errMessage:'Erro ao processar a solicitação!'}, req)
               logg.warn( `${fl}.${pvSTR}.${pvNERR+10}`, objErr )
               res.status(200).send(objErr);
@@ -1153,12 +1249,12 @@ module.exports = (io) => {
           .matwh.read(req)
           .then( data => {
             if (data) {
-              console.log(`\nMariaDB.${pvSTR} data[A2]:`, data)
+              // console.log(`\nMariaDB.${pvSTR} data[A2]:`, data)
               data = Object.assign({},{success:true},((parseInt(req.query?.arrDT??0)===0) ? data : {data: data}))
               res.json(data);
             }
             else      {
-              console.log(`\nMariaDB.${pvSTR} data[B2]:`, data)
+              // console.log(`\nMariaDB.${pvSTR} data[B2]:`, data)
               objErr = vtCONST.getErrMsg(fl, pvSTR, nERR+10, { errMessage:'Erro ao processar a solicitação!'}, req)
               logg.warn( `${fl}.${pvSTR}.${pvNERR+10}`, objErr )
               res.status(200).send(objErr);
@@ -1173,14 +1269,14 @@ module.exports = (io) => {
       },
       
     },
-    mont: {
+    mont     : {
   
       create: async function(req, res){
         let
           objErr, pvNERR = nERR + 10000, pvSTR = 'mont.create',
           oMsg = {usr: req.session.user.nom_usu},
           obj = req.body;
-        console.log(`${fl}::${pvSTR}; req.body:`, req.body);
+        // console.log(`${fl}::${pvSTR}; req.body:`, req.body);
         try       {
           api_MD
             .mont
@@ -1330,17 +1426,23 @@ module.exports = (io) => {
       create : async function(req, res){
         let objErr, pvNERR = nERR + 10000, pvSTR='mont_itn.create',
           oMsg = {usr: req.session.user.nom_usu},
-          obj  = ({
-            dsc_prj,per_aprov,DT_INI_CALC,
-            HR_INI_CALC,TEMPO_CALC,STATUS,PCS_SEL,
-            PCS_POS,PEDIDOS,BOR_PC_L,BOR_PC_H,
-            PermitirRepNP,ArqPRJ_CC
-          } = req.body)
+          obj  = {
+            cod_mont       : req.body.cod_mont,
+            TipItem        : req.body.TipItem,
+            x              : req.body.x,
+            y              : req.body.y,
+            l              : req.body.l,
+            h              : req.body.h,
+            Idt_rotacionado: req.body.Idt_rotacionado,
+            num_ordem      : req.body.num_ordem,
+            cod_peditn     : req.body.cod_peditn,
+            cod_pcpitn     : req.body.cod_pcpitn
+          }
         ;
         try       {
           // logg.info(`${fl}::${pvSTR}; obj: ${JSON.stringify(obj)}`);
-          api_MD.otmz_itn
-             .create(req, obj)
+          api_MD.mont_itn
+             .create(obj)
              .then(data => {
                obj            = Object.assign({},{cod_ped: data.insertId}, obj)
                oMsg.obj       = obj;
@@ -1490,12 +1592,12 @@ module.exports = (io) => {
     
     // <editor-fold defaultstate="collapsed" desc="... PCP"> //GEN-BEGIN:PCP
     
-    pcp :{
-      async create(req, res, net){
+    pcp      :{
+      create : async function(req, res, net){
         let pvSTR='pcp_create',pvNERR=nERR+22000,objErr;
         /** em implementação ... */
       },
-      async read(req, res, next){
+      read   : async function(req, res, next){
         let pvSTR='api_pcp',pvNERR=nERR+23000,objErr,
           dtI     = req.query.start, dtF = req.query.end,
           id      = (req.query?.id       ?? (req.body?.id       ?? (req.json?.id ?? null))),
@@ -1521,6 +1623,45 @@ module.exports = (io) => {
             res.status(200).send(objErr);
           })
       },
+      delete : async function(req, res){
+        let objErr, pvNERR = nERR+4000, pvSTR='mont_itn.delete',
+          id   = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null))),
+          fDel = (req.query?.forceDEL??false),
+          oMsg = {usr: req.session.user.nom_usu},
+          obj  = req.body
+        ;
+        try       {
+          // console.log(`${fl}::${pvSTR}:id: ${id}; obj: ${JSON.stringify(obj)}; body: ${JSON.stringify(req.body)}`)
+          api_MD
+            .pcp
+            .delete( id, fDel )
+            .then(data => {
+              obj            = Object.assign({},{idpcp: id}, obj)
+              oMsg.obj       = obj;
+              data.cod_usu   = req.session.user.cod_usu;
+              if(data.affectedRows === 1){
+                data.obj       = obj
+                res.status(200).send(data);
+              }
+              else                       {
+                objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+100, { sqlMessage:"Não foi possível executar!<br><br>Verifique informações dependentes do registro selecionado."}, req)
+                logg.warn( `${fl}.${pvSTR}.${pvNERR+190}`, objErr )
+                res.status(200)//.send(objErr);
+              }
+            })
+            .catch(err => {
+              objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+20, err, req)
+              logg.error( `${fl}.${pvSTR}.${pvNERR+290}`, objErr )
+              res.status(200).send(objErr);
+            });
+        }
+        catch(err){
+          objErr = vtCONST.getErrMsg(fl, pvSTR, pvNERR+900, err, req)
+          logg.error( `${fl}.${pvSTR}.${pvNERR+990}`, objErr )
+          res.status(200).send(objErr);
+        }
+      },
+      
       async getResum(req, res, next){
         let pvSTR='api_pcp',pvNERR=nERR+24000,objErr,
           id      = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null)));
@@ -1553,14 +1694,16 @@ module.exports = (io) => {
             res.status(200).send(objErr);
           })
       },
+      
       otimiza : {
-        
         sawWidth: 0,
         // buscar as chapas[chpW, chpH, chpQTD] na base de dados
         chapas  : [/*[3600, 2400], */[3400, 2400]/*, [3210, 2200], [2750, 1830], [2200, 2100]*/],
         // buscar a informação de BORDA da peça (acréscimo de desbaste)
         border  :0,
         async packerOtmz(req, res, next){
+          let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`;
+          let hrStart = new Date(new Date().getTime()-(3*3600000)).toISOString().replace('T', ' ');
           try       {
   
             let options = { noOptions  : 1 }, forceROT = false;
@@ -1582,7 +1725,8 @@ module.exports = (io) => {
               effVal    = 0.85,                         // effVal é o equivalente a Aproveitamento mínimo
               input = [], chpTOT = 0, itnTOT = 0, mat = [], iFlx = 0;
             // </editor-fold>//GEN-END:LocalVariables
-            
+  
+            console.log(`\n\nactionCod:${actionCod} ==> otimiza.packerOtmz(idPROJ:${idPROJ}, idMONT:${idMONT}, iORDER:${iORDER}, idPROD:${idPROD})`)
             if ( actionCod === 3 ){
               await api_MD//(require('./../otimiza/otmz.model.js')(io))
                 .pcp.otimiza
@@ -1598,48 +1742,53 @@ module.exports = (io) => {
                           "rects": [
                             {"iORD": 86, "width": 3000, "height": 1187, "name": "PATRIMAR FLEM", "codIOTM": 1225, "itnOrd": 1, "data": {"dsc": "CALC-551_P08", "mat": "CR.I.T.10", "codPRD": "4471", "qtd": 1}, "x": 0, "y": 0, "rot": false},
                             {"iORD": 64, "width": 1915, "height": 578, "name": "EDILSON -", "codIOTM": 1203, "itnOrd": 1, "data": {"dsc": "CALC-565", "mat": "CR.I.T.8 MM", "codPRD": "4415", "qtd": 1}, "x": 3000, "y": 0, "rot": false}
-                          ],"width": 3578, "height": 2352, "border": 0, "m2Chapa": 8640000, "m2Items": 8162870, "p_aprov": 0.9448, "Step": 100001, "Chapa": "3600 x 2400", "Qtd": 1},
+                          ],"width": 3578, "height": 2352, "border": 0, "m2Chapa": 8640000, "m2Itens": 8162870, "p_aprov": 0.9448, "Step": 100001, "Chapa": "3600 x 2400", "Qtd": 1},
                       ]}*/
                     let
-                      idPED=0, idMNT=0, iORDER=0, qLNs = data.length, m2Chp=0, m2Itns=0
+                      idPED=0, idMNT=0, qLNs = data.length;
                     for( let ln=0; ln<qLNs; ln++ ){
-                      m2Chp=0; m2Itns=0
                       if(data[ln].cod_ped!==idPED){
                         idPROJ = data[ln].cod_ped
                         idPROD = data[ln].codPRD
                       }
-                      if(data[ln].idx !== idMNT) {
+                      if(data[ln].idx !== idMNT)  {
                         idMNT = data[ln].idx
                         chpTOT += data[ln].qtdMONT
                         if(mat.indexOf(data[ln].mat) === - 1) mat.push(data[ln].mat)
                         let mapa={
-                          index:(idMNT-1), //sIdx: `${(idMNT)} [${data[ln].iORDER}/${data[ln].qtdMONT}]`,
-                          sawWidth:this.sawWidth,
-                          _dirty:0,
-                          maxWidth:data[ln].maxWidth,
-                          maxHeight:data[ln].maxHeight,
-                          padding:0,
-                          rects:[],
-                          width: data[ln].maxWidth,
-                          height: data[ln].maxHeight,
-                          border: 0,
-                          p_aprov: data[ln].p_aprov/100, Step: 1,
-                          Chapa: `${data[ln].maxWidth} x ${data[ln].maxHeight}`,
-                          numMONT: data[ln].numMONT,
-                          Qtd: data[ln].qtdMONT
+                          index    : (idMNT-1), //sIdx: `${(idMNT)} [${data[ln].iORDER}/${data[ln].qtdMONT}]`,
+                          sawWidth : this.sawWidth,
+                          _dirty   : 0,
+                          numMONT  : data[ln].numMONT,
+                          codPROD  : data[ln].codPRD,
+                          Chapa    : `${data[ln].maxWidth} x ${data[ln].maxHeight}`,
+                          Qtd      : data[ln].qtdMONT,
+                          maxWidth : data[ln].maxWidth,
+                          maxHeight: data[ln].maxHeight,
+                          padding  : 0,
+                          rects    : [],
+                          width    : data[ln].maxWidth,
+                          height   : data[ln].maxHeight,
+                          border   : 0,
+                          p_aprov  : data[ln].p_aprov/100,
+                          Step: 1,
                         };
-                        m2Chp = (data[ln].maxWidth * data[ln].maxHeight)
+                        mapa.m2Chapa = (data[ln].maxWidth * data[ln].maxHeight)
+                        mapa.m2Itens = 0
                         while (idMNT === data[ln]?.idx??-1) {
                           itnTOT += data[ln].qtdMONT
-                          m2Itns += (data[ln].width * data[ln].height)
+                          mapa.m2Itens += (data[ln].width * data[ln].height)
                           mapa.rects.push(
                             {
+                              numMONT    : mapa.numMONT,
+                              ordMAPA    : idMNT,
+                              ordPECA    : mapa.rects.length+1,
+                              codIOTM    : data[ln].codIOTM,
                               iORD       : data[ln].iORD,
+                              itnOrd     : data[ln].itnOrd,
                               width      : data[ln].width,
                               height     : data[ln].height,
                               name       : data[ln].name,
-                              codIOTM    : data[ln].codIOTM,
-                              itnOrd     : data[ln].itnOrd,
                               data       : {
                                 dsc: data[ln].dsc,
                                 mat: data[ln].mat,
@@ -1652,10 +1801,6 @@ module.exports = (io) => {
                               rot        : (data[ln].rot!==0),
                               status     : data[ln].status/*===0?1:data[ln].status*/,
                               CodEtiqueta: (( actionCod === 3 )? data[ln].CodEtiqueta : data[ln].codIOTM),
-                              numMONT    : mapa.numMONT,
-                              ordMAPA    : idMNT,
-                              ordPECA    : mapa.rects.length+1,
-                              idMNT
                             }
                           )
                           if ( ln < (qLNs-1) ){
@@ -1663,11 +1808,10 @@ module.exports = (io) => {
                           }
                           ln++;
                         }
-                        mapa.m2Chapa = m2Chp
-                        mapa.m2Items = m2Itns
+                        mapa.aprov = mapa.m2Itens / (mapa.maxWidth * mapa.maxHeight)
                         mapa._dirty  = mapa.rects.length
-                        m2Chapas += m2Chp
-                        m2Cortes += m2Itns
+                        m2Chapas += (mapa.m2Chapa * mapa.Qtd)
+                        m2Cortes += (mapa.m2Itens * mapa.Qtd)
                         resMaps.push(mapa)
                       }
                     }
@@ -1696,7 +1840,7 @@ module.exports = (io) => {
             }
             else                  {
               
-              chpTOT = this.chapas.length
+              chpTOT = 0
               
               options = {
                 smart        : true,
@@ -1710,21 +1854,22 @@ module.exports = (io) => {
               
               // <editor-fold defaultstate="collapsed" desc="... Recupera dados"> //GEN-BEGIN:Recupera dados
               let itemFIND = -999, whereInLST = null;//'2135,2147,2146,2145,2144,2143,2142,2141,2140,2139,2138,2136,2150,2137,2148,2149,2159,2158,2157,2156,2155,2154,2153,2152,2151,1880,1882,1883,1907,1906,1881'
-              await api_MD//(require('./../otimiza/otmz.model.js')(io))
+              //whereInLST = '4991,5058,6163, 6164'
+              await api_MD
                 .pcp.otimiza
                 .getItensToOptimization(idPROJ, idPROD, true, whereInLST)
                 .then(async data => { // vetor de ítens a posicionar buscar na base de dados...
                   if(data.length){
-                    // console.log(`itens para otimizar...:`, data)
                     data.forEach((row, idx) => {
                       let itn = Object.assign(
                         {},
                         {
                           iORD       : idx+1,
+                          codIOTM    : row.codIOTM,
+                          codPRD     : row.codPRD,
                           width      : row.width,
                           height     : row.height,
                           name       : row.name,
-                          codIOTM    : row.codIOTM,
                           itnOrd     : row.itnOrd,
                           data       : {dsc: row.dsc, mat: row.mat, codPRD: row.codPRD, qtd: row.qtd, codIOTM: row.codIOTM, status: 0},
                           x          : 0,
@@ -1742,9 +1887,8 @@ module.exports = (io) => {
                     /**
                      * enviar o input original para ser guardado no cliente, e facilitar o salvamento posterior
                      */
-                    await io
-                      .to(`sktRoom_USER_${req.session.user.cod_usu}`)
-                      .emit('info_OTIMIZA_InputToSave', input);
+                    console.log(`enviando os dados para ${socketUSER}`)
+                    await io.to( socketUSER ).emit('info_OTIMIZA_InputToSave', input);
                   }
                   else           {
                     res.status(200).json({
@@ -1777,20 +1921,21 @@ module.exports = (io) => {
       
                   // <editor-fold defaultstate="collapsed" desc="... padronização dos itens para limpeza dos flags de uso anteriores no repasse para nova medida de chapa"> //GEN-BEGIN:padronização dos itens para limpeza dos flags de uso anteriores no repasse para nova medida de chapa
                   const inputLimpo = input.map(item => ({
-                    wOrig    : item.width,
-                    hOrig    : item.height,
-                    preRotac : forceROT,
                     codIOTM  : item.codIOTM,
+                    codPROD  : item.codPRD,
                     iORD     : item.iORD,
                     itnOrd   : item.itnOrd,
                     width    : forceROT?item.height:item.width,
                     height   : forceROT?item.width:item.height,
                     name     : item.name,
-                    data     : item.data
+                    data     : item.data,
+                    wOrig    : item.width,
+                    hOrig    : item.height,
+                    preRotac : forceROT,
                   }));
                   inputLimpo.sort((a, b) => (b.width * b.height) - (a.width * a.height));
                   
-                  let itemEncontrado = inputLimpo.find(item => item.codIOTM === itemFIND);
+                  let itemEncontrado = itemFIND>0 ? inputLimpo.find(item => item.codIOTM === itemFIND) : false;
                   if ( itemEncontrado ) console.log(`[   ➡️   ] passando pelo codIOTM ${itemFIND}: inputLimpo `)
                   // </editor-fold>//GEN-END:padronização dos itens para limpeza dos flags de uso anteriores no repasse para nova medida de chapa
       
@@ -1804,14 +1949,14 @@ module.exports = (io) => {
                     let obj = [], i = 0;
                     /* complementando dados e eliminando montagens inválidas */
                     tMaps.forEach((mont, index) => {
-  
-                      let itemEncontrado = mont.rects.find(item => item.codIOTM === itemFIND);
+                      let itemEncontrado = itemFIND > 0 ? mont.rects.find(item => item.codIOTM === itemFIND) : false;
                       if ( itemEncontrado ) console.log(`[  ➡️➡️️  ] uso identificado codIOTM ${itemFIND}: mnt index [${index}]`)
                       
                       if( mont.dirty ){
+                        mont.codPROD = mont.rects[0].codPROD;
                         mont.m2Chapa = mont.maxWidth * mont.maxHeight;
-                        mont.m2Items = mont.rects.reduce((val, obj) => val + obj.width * obj.height, 0);
-                        mont.p_aprov = Math.round(mont.m2Items / mont.m2Chapa * 10000) / 10000;
+                        mont.m2Itens = mont.rects.reduce((val, obj) => val + obj.width * obj.height, 0);
+                        mont.p_aprov = Math.round(mont.m2Itens / mont.m2Chapa * 10000) / 10000;
                         if(mont.p_aprov >= effVal){                             // verificando aproveitamento mínimo...
                           /** eliminando variáveis que não teem utilização no pós-processo*/
                           delete mont.verticalExpand;
@@ -1827,19 +1972,19 @@ module.exports = (io) => {
                         }
                         
                       }
-                      else {
+                      else            {
                         if ( itemEncontrado ) {
                           console.log(`[➡️.➡️.➡️] descartando uso em mont.dirty [${mont.dirty}], mont:`, JSON.stringify(mont))
   
-                          if(!mont.m2Items || !mont.m2Chapa){
-                            console.log(`[🛑 🛑🛑🛑 🛑] m2Itens: ${mont.m2Items}, m2Chapa: ${mont.m2Chapa}`)
+                          if(!mont.m2Itens || !mont.m2Chapa){
+                            console.log(`[🛑 🛑🛑🛑 🛑] m2Itens: ${mont.m2Itens}, m2Chapa: ${mont.m2Chapa}`)
                           }
                         }
                       }
                       delete tMaps[index]
                     })
                     obj.forEach( (mont, k) => {
-                      let itemEncontrado = mont.rects.find(item => item.codIOTM === itemFIND);
+                      let itemEncontrado = itemFIND > 0 ? mont.rects.find(item => item.codIOTM === itemFIND) : false;
                       if ( itemEncontrado ) console.log(`[➡️➡️ ➡️➡️] passando pelo codIOTM ${itemFIND}: mnt k [${k}]`)
                     })
                     return await this.bubbleSort(obj, 'p_aprov').then(async obj => { return obj.reverse() })
@@ -1853,13 +1998,13 @@ module.exports = (io) => {
                       if( !tMaps.hasOwnProperty(k)) continue;
                       let mont = {...tMaps[k]}
   
-                      let itemEncontrado = mont.rects.find(item => item.codIOTM === itemFIND);
+                      let itemEncontrado = itemFIND > 0 ? mont.rects.find(item => item.codIOTM === itemFIND) : false;
                       if ( itemEncontrado ) console.log(`[➡️➡️➡️➡️➡️] passando pelo codIOTM ${itemFIND}: mnt k [${k}]`)
                       
                       mont.Step = ((iFlx * 100000) + (iCHP * 100) + step);
                       mont.Chapa = `${this.chapas[iCHP][0]} x ${this.chapas[iCHP][1]}`;
                       m2Chapas = m2Chapas + mont.m2Chapa;
-                      m2Cortes = m2Cortes + mont.m2Items;
+                      m2Cortes = m2Cortes + mont.m2Itens;
                       mont.Qtd = 9999;
                       mont.rects.forEach(rect => {
                         // busca a menor quantidade em cada um dos itens, a montagem terá este valor como sendo sua repetição
@@ -1971,12 +2116,26 @@ module.exports = (io) => {
               }
               // </editor-fold>//GEN-END:Processo de OTIMIZAÇÃO
               
-              let itemEncontrado = input.find(item => item.codIOTM === itemFIND);
+              // <editor-fold defaultstate="collapsed" desc="... ITENS RESTANTES"> //GEN-BEGIN:ITENS RESTANTES
+              let itemEncontrado = itemFIND > 0 ? input.find(item => item.codIOTM === itemFIND) : false;
               if ( itemEncontrado ){
                 console.log(`[➡️➡️➡️➡️➡️➡️] input com itens restantes codIOTM ${itemFIND}:`, input)
               }
+              // </editor-fold>//GEN-END:ITENS RESTANTES
               
             }
+            
+            let arrChp = [];
+            if (resMaps.length){
+              resMaps.forEach(mapa => {
+                if(arrChp[mapa.Chapa]??null){ arrChp[mapa.Chapa][3] += mapa.Qtd }
+                else{
+                  arrChp[mapa.Chapa] = [mapa.codPROD, mapa.maxWidth, mapa.maxHeight, mapa.Qtd]
+                }
+                chpTOT += mapa.Qtd
+              })
+            }
+            // console.log(`arrChp:`, arrChp)
             
             let result = {
               success: true,
@@ -1992,21 +2151,24 @@ module.exports = (io) => {
                 m2Chapas: m2Chapas,
                 m2Cortes: m2Cortes,
                 mat     : mat,
-                chp     : this.chapas,
+                chp     : arrChp,
                 params  : options,
-                itensNP : input
+                itensNP : input,
+                hrStart : hrStart,
+                hrStop  : new Date(new Date().getTime()-(3*3600000)).toISOString().replace('T', ' '),
               },
               mapas  : resMaps
             };
+            
             if(input.length)
-              io.to(`sktRoom_USER_${req.session.user.cod_usu}`).emit(`info_itensNP:`, input);
+              io.to(socketUSER).emit(`info_itensNP:`, input);
             
             res.status(200).json(result)
       
           }
           catch(err){
             console.log(`fl:${fl}::packerOtmz try.catch(err):`, err)
-            return err;
+            res.status(err.status).json(err)
           }
         },
   
@@ -2199,6 +2361,7 @@ module.exports = (io) => {
         let pvSTR='prevCtaDeb',pvNERR=nERR+22000,objErr,
           fDel   = (req.query?.forceDEL??false),
           id      = (req.query?.id ?? (req.body?.id ?? (req.json?.id ?? null)));
+        let socketUSER = `sktRoom_USER_${req.session.user.cod_usu}`
   
         await api_MD
           .prevCtaDeb
@@ -2206,7 +2369,7 @@ module.exports = (io) => {
           .then( data => {
             if (data) {
               data = {obj:{cod_previsao_conta_debito: id, dsc_previsao_conta_debito:req.body.dsc_previsao_conta_debito}}
-              io.to(`sktRoom_USER_${req.session.user.cod_usu}`)
+              io.to(socketUSER)
                 .emit((
                 (data.insertId)
                 ?`info_${pvSTR.toUpperCase()}_ADD_${(data.affectedRows!==0)?'OK':'KO'}`

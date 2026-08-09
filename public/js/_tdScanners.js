@@ -6,7 +6,6 @@
  * c[g] is undefined => qtd cols definidas no datatable !== colunas retornada com os dados, ver tDef.struct.tblHdr
  */
 
-// <editor-fold defaultstate="collapsed" desc="... Variáveis do form"> //GEN-BEGIN:Variáveis do form
 'use strict'
 let
   // <editor-fold defaultstate="collapsed" desc="... Variáveis a alterar"> //GEN-BEGIN:Variáveis a alterar
@@ -215,7 +214,6 @@ var _tbDfs     = [],
     },
   };
 // </editor-fold>//GEN-END:DOM_Vars
-// </editor-fold>//GEN-END:Variáveis do form
 
 // <editor-fold defaultstate="collapsed" desc="... Criação do DataTable"> //GEN-BEGIN:Criação do DataTable
 

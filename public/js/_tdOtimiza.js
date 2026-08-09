@@ -6,7 +6,6 @@
  * c[g] is undefined => qtd cols definidas no datatable !== colunas retornada com os dados, ver tDef.struct.tblHdr
  */
 
-// <editor-fold defaultstate="collapsed" desc="... Variáveis do form"> //GEN-BEGIN:Variáveis do form
 'use strict'
 let
   // <editor-fold defaultstate="collapsed" desc="... Variáveis a alterar"> //GEN-BEGIN:Variáveis a alterar
@@ -29,7 +28,7 @@ let
       console.log(`oEvt:`, oEvt)
       m0[m0.length] = {content: `Filtrar por: '${cellData}'`, callback: ()=> { $('input.form-control.form-control-sm').val(cellData).focus().click() }};
       m0[m0.length] = '-';
-      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/2/${oEvt.objTRG.parentNode.id.split('_')[1]}/0/0">Otimizar projeto: ${cellData}</a>` };
+      m0[m0.length] = {content: `<a href="${HOST_URL}/api/mapaCorte/2/${oEvt.objTRG.parentNode.id.split('_')[1]}">Otimizar projeto: ${cellData}</a>` };
       switch(oEvt.CellIndex.column??0){
         case 1:
           break
@@ -199,7 +198,8 @@ var _tbDfs     = [],
               width    : '102px',
               render   : function(data, type){
                 return _l.fmtBTN("edt", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-edit" aria-hidden="true"> </i>',0) +
-                       _l.fmtBTN("del", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-trash" aria-hidden="true"> </i>',0)
+                       _l.fmtBTN("del", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-trash" aria-hidden="true"> </i>',0) +
+                       _l.fmtBTN("otm", data[_tblSt[0].dataKey[0]], null,'<i class="fa fa-map" aria-hidden="true"> </i>')
               },
             },
             type: 'BtnACTIONS', dtTblCol: true
@@ -269,7 +269,6 @@ var _tbDfs     = [],
   }
 ;
 // </editor-fold>//GEN-END:DOM_Vars
-// </editor-fold>//GEN-END:Variáveis do form
 
 // <editor-fold defaultstate="collapsed" desc="... Criação do DataTable"> //GEN-BEGIN:Criação do DataTable
 
@@ -321,10 +320,6 @@ $(document).ready(async function(){
 // <editor-fold defaultstate="collapsed" desc="... socket.io"> //GEN-BEGIN:socket.io
 $(async function(){
   'use strict'
-  socket.on(`info_DB_ERROR`, async function(data){
-    _l.toast.addToastBaloonMessage(`info_DB_ERROR. Erro de acesso ao Banco de Dados::${_tblSt[0].title}.`, 'warning',
-      `Comunique ao administrador.`, null, null, true, 300000)
-  });
   
   // <editor-fold defaultstate="collapsed" desc="... Master Table - Nível 0"> //GEN-BEGIN:Master Table - Nível 0
   socket.on(`info_${ioTitle}_ADD_OK`, async function(data){
@@ -401,6 +396,10 @@ async function showDATA(type, idREG, tLevel, e){
       }
       
       switch(true){
+        case (type==='otm')                       :
+          urlDATAEDIT = `${HOST_URL}/api/mapaCorte/2/${idREG}`
+          window.location.href = urlDATAEDIT;
+          return;
         case (type==='new')                       :
           idREG       = -1
           break;
@@ -409,11 +408,20 @@ async function showDATA(type, idREG, tLevel, e){
           // console.log(` .........  info: ${info}`)
           if(info>-1||kSHFT) {
             if(info===0||kSHFT){
-              await _l.swall.swallWizardDeleteRecord(
-                /*url    :*/ urlDATAEDIT+'&endMsg={Ok:0, kO:1}',
-                /*arrData:*/ Object.assign({ id: idREG}, (await _l.parseEvent(e,'showData')).rowData),
-                /*method :*/ type,
-              )
+              let dados = (await _l.parseEvent(e,'showData')).rowData;
+              if (dados) {
+                await _l
+                  .swall
+                  .swallWizardDeleteRecord(
+                    /*url    :*/ urlDATAEDIT+'&endMsg={Ok:0, kO:1}',
+                    /*arrData:*/ Object.assign({ id: idREG}, (await _l.parseEvent(e,'showData')).rowData),
+                    /*method :*/ type,
+                  )
+                  .then( (data)=>{ console.log(`retorno de _lswall.sallWizardDeleteRecord():`,data) })
+              }
+              else{
+                console.log(`Não foi possível obter os dados para exclusão.\n\nVERIFIQUE!!!`)
+              }
             }
             else               {
               _l.swall.addSwallMessage(

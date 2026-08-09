@@ -5,13 +5,84 @@
   <%-
   include('./mapaCorte_div_head.ejs');
   %>
+
+  <!-- mapaCorte_div_head specific script -->
+  <script>
+    'use strict'
+    let
+      DBUG     = (Number('<%=process.env.DBUG %>')!==0),
+      userId   = parseInt('<%= user?.cod_usu??-999 %>'),
+      userNom  = '<%= user?.nom_usu??'noUSER' %>',
+      HOST_URL = 'http://<%= process.env.WEB_PREFIX %>',
+      appKEY   = '<%= process.env.APP_TITLE + '.' + process.env.APP_VERSION %>',
+      // socket   = io(HOST_URL),
+      // ✅ CORRETO: Sem passar IP fixo (o navegador assume a mesma origem do EJS)
+      // E adicionamos withCredentials para enviar os cookies do Express automaticamente
+      socket = io({
+        withCredentials: true,
+        transports: ['polling', 'websocket']
+      }),
+      iALT=0, iCTRL=0, iSHFT=0, cESC=0;
+    $( document ).ready( function() {
+      $( window ).keydown( function( e ) {
+        iSHFT = ( !iSHFT )&&( e.keyCode === 16 );
+        iCTRL = ( !iCTRL )&&( e.keyCode === 17 );
+        iALT =  ( !iALT ) &&( e.keyCode === 18 );
+        if (e.keyCode === 27) cESC++
+        else                  cESC=0
+      } );
+      $( window ).keyup(   function( e ) {
+        iSHFT = ( iSHFT ) &&( !( e.keyCode === 16 ) );
+        iCTRL = ( iCTRL ) &&( !( e.keyCode === 17 ) );
+        iALT  = ( iALT )  &&( !( e.keyCode === 18 ) );
+        if ( cESC === 2 ) { _f.modalClose(modalID); cESC=0 }
+        else              { /** */ }
+      } );
+      $(window).contextmenu(function(e){ e.preventDefault(); });
+
+      window.addEventListener('keydown', async function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          console.log(`SALVAR OTIMIZAÇÃO...`)
+          _dataMaps.save2db().then( ()=>{} )
+        }
+        // console.log('keydown...', await _l.parseEPoints(e))
+      } );
+
+      window.addEventListener('contextmenu', async function (e) {
+        e.preventDefault();
+      } );
+
+      window.addEventListener('keyup', async function (e) {
+        // console.log('keyup...', await _l.parseEPoints(e))
+      } );
+
+      socket.on('info_DB_ERROR', function(data){
+        _l.toast.addToastBaloonMessage(`info_DB_ERROR. Erro de acesso ao Banco de Dados::${_tblSt[0].title}.`, 'warning',
+                `Comunique ao administrador.`, null, null, true, 300000)
+      });
+    } );
+  </script>
+  <script src="/js/globalvars.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/js/controlSideBarmapaCorte.js"></script>
+  <%
+  if ((view.incs??null) && (view.incs[0].js??null)) {
+          for(const k in view.incs[0].js){
+  %>
+  <!-- adicionando script (<%=view.incs[0].js[k];%>) -->
+  <script src="<%=view.incs[0].js[k];%>"></script>
+  <%
+  }
+  }
+  %>
 </head>
 <body class="darky-mode layout-navbar-fixed layout-fixed layout-footer-fixed texto-sm bgg-secondary bggg-primary hold-transition">
 
 <div class="wrapper">
 
   <!-- Navbar -->
-  <nav class="main-header navbar navbar-expand Xnavbar-white navbar-light">
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
     <script> let url='<%=url%>'</script>
     <!-- Left navbar links -->
     <ul id="navbarnav" class="navbar-nav">
@@ -106,19 +177,13 @@
   </div>
 
   <!-- Main Footer -->
-  <footer class="main-footer">
-    <!-- Default to the left -->
-    <strong>&copy;2024-2026 <a href="#"><%= process.env.APP_TITLE %></a> - <%= process.env.APP_VERSION %>.</strong>
-    Direitos reservados.
+  <%-
+  include('./../admin/index_footer.ejs');
+  %>
 
-    <!-- To the right -->
-    <div class="float-right d-none d-sm-inline">Vidro é nossa arte</div>
-  </footer>
-
-  <!-- Control Sidebar -->
-  <aside class="control-sidebar control-sidebar-dark">
-  </aside>
-  <!--<script src="/js/main.js"></script>-->
+  <%-
+  include('./mapaCorte_control_sidebar.ejs');
+  %>
   <!-- /.control-sidebar -->
 </div>
 <!-- ./wrapper -->

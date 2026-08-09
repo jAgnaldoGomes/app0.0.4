@@ -1,0 +1,108 @@
+# pkg-prebuilds
+
+Uma alternativa leve e opcional para [node-gyp-build](https://www.npmjs.com/package/node-gyp-build) & [prebuildify](https://www.npmjs.com/package/prebuildify), isso é construir ferramentas agnósticas.
+
+[![npm](https://img.shields.io/npm/v/pkg-prebuilds.svg)](https://www.npmjs.com/package/pkg-prebuilds)
+[![npm](https://img.shields.io/npm/dm/pkg-prebuilds.svg)](https://www.npmjs.com/package/pkg-prebuilds)
+[![npm](https://img.shields.io/npm/l/pkg-prebuilds.svg)](LICENSE)
+
+## Usage
+
+É recomendado usar isso com github-actions para produzir suas compilações.
+Você pode ver um fluxo de trabalho atualizado utilizando isso em [@julusian/jpeg-turbo](https://github.com/Julusian/node-jpeg-turbo/blob/master/.github/workflows/node.yaml)
+
+Em primeiro lugar, é necessário um arquivo js para definir várias configurações do seu binário.
+Isso é necessário em dois lugares, por isso é recomendado que seja um arquivo js simples.
+As opções são definidas como:
+```
+interface Options {
+ /**
+     * Nome exclusivo da ligação.
+     * Deve corresponder ao arquivo de saída conforme especificado em CMake/node-gyp
+     * Normalmente, será igual ao nome do seu package.json, mas você pode torná-lo diferente
+     */
+  name: string,
+  /**
+   * As versões node-api que são construídas.
+   */
+  napi_versions?: number[],
+  /**
+   * Whether the bindings are labelled with the arm version (eg armv7, arm64v8)
+   */
+  armv?: boolean,
+}
+```
+A definição formal do acima também é armazenada em `bindings.d.ts`.
+
+Existem alguns componentes nesta biblioteca, como segue.
+
+### pkg-prebuilds-copy
+
+Copie um binário pré-construído para a pasta prebuilds.
+
+Exemplo: `pkg-prebuilds-copy --baseDir build/Release --source jpeg-turbo.node --name=jpeg-turbo --strip  --napi_version=7 --arch=x64`
+
+Isso leva alguns parâmetros para descobrir o nome correto do arquivo:
+* `baseDir` - Caminho base para arquivos binários construídos (obrigatório)
+* `source` - O arquivo compilado a ser copiado (obrigatório)
+* `name` - O nome da ligação conforme definido no objeto de opções (obrigatório)
+* `napi_version` - A versão do node-api para a qual foi criado (obrigatório)
+* `strip` - Se deve remover os símbolos de depuração do arquivo (padrão: falso)
+* `libc` - A libc para a qual foi construída (glibc, musl. aplicável apenas ao linux) (padrão: glibc)
+* `runtime` - O tempo de execução para o qual foi construído (nó, elétron, nwjs) (padrão: nó)
+* `arch` - A arquitetura para a qual foi construída (x64, arm64 etc) (padrão: arco do processo atual)
+* `platform` - A plataforma para a qual foi construída (win32, linux, darwin) (padrão: plataforma de processo atual)
+* `extraFiles` - Arquivos extras a serem copiados, normalmente arquivos sodlldylib que devem residir próximo ao arquivo `.node`
+
+### pkg-prebuilds-verify
+
+Um script simples para verificar se existe uma pré-construção para o ambiente atual e sair com êxito ou com um código de erro.
+Destinado a ser usado com `pkg-prebuilds-verify ./binding-options.js || cmake-js ....`
+
+Este comando escuta as seguintes variáveis ​​de ambiente como substituição:
+* npm_config_build_from_source
+* npm_config_arch
+* npm_config_platform
+* npm_config_runtime
+
+Essas variáveis permitem garantir a versão correta conforme necessário para `electron-builder` ou outras ferramentas para construção cruzada.
+
+### require('pkg-prebuilds')
+
+Na forma mais simples
+```
+const binding = require("pkg-prebuilds")(
+  __dirname,
+  require("./binding-options")
+);
+```
+Onde `.binding-options.js` é o arquivo que exporta o objeto de opções.
+
+Isso é muito semelhante ao funcionamento de `bindings` ou `node-gyp-build`, mas é muito mais detalhado ao exigir o objeto de opções.
+
+
+## Breaking changes
+
+### v0.2.0
+
+Um comando como `yarn pkg-prebuilds-copy --source buildReleasetestbinding.node --name=testbinding`,
+pode ser alterado para `yarn pkg-prebuilds-copy --baseDir buildRelease --source testbinding.node --name=testbinding`.
+Isto permite fornecer o novo parâmetro `--extraFiles` que também é relativo ao baseDir.
+
+## Por que outra ferramenta?
+
+`node-gyp-build` é muito baseado em `node-gyp`, e o suporte para `cmake-js` parou há muitos anos.
+Além disso, `node-gyp-build` é inteligente para detectar o arquivo correto para você, mas isso não funciona bem se for empacotado com `webpack`, `pkg` ou alternativas.
+Como as pré-construções não são nomeadas com o pacote a que se destinam, é muito difícil fazê-las coexistir após o empacotamento.
+
+Isto foi escrito para ser simples.
+Ele não tenta fazer nenhuma mágica, simplesmente copia os arquivos em uma estrutura organizada e fornece uma maneira de carregar o arquivo correto.
+Ele espera que os chamadores forneçam qualquer informação necessária, em vez de tentar descobrir.
+Embora isso represente mais esforço para os desenvolvedores que usam esta biblioteca, tem um custo mínimo e ajuda a garantir que funcionará de forma consistente para todos os usuários.
+
+
+## License
+
+See [LICENSE](LICENSE).
+
+Copyright © Julian Waller. All Rights Reserved.

@@ -22,7 +22,7 @@ module.exports = (io) => {
             f(objErr);
           }
           else             {
-            s(true);
+            s(req);
           }
         }
         catch(err){
