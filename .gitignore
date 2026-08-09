@@ -8,6 +8,7 @@
 /httpRequests/
 /.idea
 /.svn
+/logs
 /node_modules
 /public/js/H*hart*
 /public/js/_formio
@@ -15,6 +16,7 @@
 /*.log
 /*.bak
 /_MonitorScanner/*.exe
+/.MonitorScanner/logs
 /.MonitorScanner/pendencias.json
 /.MonitorScanner/agenteScanner/
 /.MonitorScanner/node_modules/

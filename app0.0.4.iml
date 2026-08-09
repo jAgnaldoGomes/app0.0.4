@@ -5,6 +5,7 @@
     <content url="file://$MODULE_DIR$">
       <excludeFolder url="file://$MODULE_DIR$/.MonitorScanner/agenteScanner" />
       <excludeFolder url="file://$MODULE_DIR$/.MonitorScanner/logs" />
+      <excludeFolder url="file://$MODULE_DIR$/logs" />
       <excludeFolder url="file://$MODULE_DIR$/public/admin/imgs/FERRAGENS" />
       <excludeFolder url="file://$MODULE_DIR$/public/js/_formio" />
     </content>
